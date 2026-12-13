@@ -11,7 +11,7 @@ const LANG_COLORS = {
 };
 
 const EXCLUDE = ['SP1R4', 's-markakis', 's-markakis.github.io'];
-const FEATURED = ['BackupHandler', 'PhantomTrap', 'Qsafe', 'hashcracker', 'sentrynotch'];
+const FEATURED = ['plexus-network-planner', 'BackupHandler', 'PhantomTrap', 'Qsafe', 'hashcracker', 'sentrynotch'];
 
 const FALLBACK_REPOS = [
   { name: 'BackupHandler', description: 'Backup solution with local/SSH/S3/MySQL support, Tailscale VPN, system snapshots for OS rebuild, AES-256 encryption, dedup, scheduling, and Telegram notifications', language: 'Python', stargazers_count: 0, forks_count: 0, html_url: 'https://github.com/s-markakis/BackupHandler', topics: ['automation', 'backup', 'encryption', 'linux', 'python', 'restore', 'sftp', 'snapshot', 'ssh', 'sysadmin', 'tailscale', 'telegram'] },
