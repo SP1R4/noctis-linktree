@@ -157,9 +157,16 @@ function renderList() {
     .filter(p => !tagFilter || (p.tags && p.tags.includes(activeFilter)))
     .filter(p => {
       if (!q) return true;
-      if (pagefindUrls) return pagefindUrls.has(p.html);
       const haystack = [p.title, p.description, p.title_el, p.description_el, ...(p.tags || [])].join(' ').toLowerCase();
-      return haystack.includes(q);
+      const substr = haystack.includes(q);
+      // Pagefind builds a per-language index, so in Greek (lang=el) it returns
+      // the -el twin URLs; match against both language URLs, and keep the
+      // substring match as a union so twin-less posts stay findable in el mode.
+      if (pagefindUrls) {
+        const urls = [p.html, p.html_el].filter(Boolean);
+        return urls.some(u => pagefindUrls.has(u)) || substr;
+      }
+      return substr;
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 
