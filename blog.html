@@ -159,6 +159,22 @@
     transform: translateY(-1px);
   }
   .rss-link svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── ADVANCED SEARCH ── */
+  .search-controls { display: none; align-items: center; gap: 14px; flex-wrap: wrap; margin: -4px 0 14px; }
+  .sort-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  .sort-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+  .sort-btn { padding: 3px 10px; border-radius: 999px; cursor: pointer; background: transparent; border: 0.5px solid var(--card-border); color: var(--text-secondary); font-family: inherit; font-size: 11px; transition: all 0.15s; }
+  .sort-btn:hover { border-color: var(--text-secondary); }
+  .sort-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .search-hint { font-size: 10px; color: var(--text-muted); letter-spacing: 0.02em; }
+  .search-hint code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--icon-bg); border: 0.5px solid var(--icon-border); color: var(--text-secondary); }
+  .post-title mark, .post-desc mark { background: rgba(198,61,31,0.16); color: inherit; padding: 0 2px; border-radius: 3px; }
+  .post-card:hover .post-title mark, .post-card:hover .post-desc mark { background: rgba(255,255,255,0.22); }
+  .post-card:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(198,61,31,0.25); }
+  .post-tag-on { outline: 1px solid var(--accent); }
+  .body-results { display: flex; flex-direction: column; gap: 12px; }
+  .body-results-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin: 20px 0 2px; }
 </style>
 </head>
 <body class="has-nav">
@@ -179,8 +195,10 @@
     </a>
   </div>
   <div class="filter-bar" id="filter-bar"></div>
+  <div class="search-controls" id="search-controls"></div>
   <div class="post-count" id="post-count"></div>
   <div class="post-list" id="post-list"></div>
+  <div class="body-results" id="body-results"></div>
   <noscript>
     <div class="empty-state" style="margin-top:24px;">
       JavaScript is required to view the post list. The site degrades gracefully — links to writeups still work directly.
