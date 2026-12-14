@@ -53,17 +53,32 @@ jobs:
           bash validate.sh          # includes check_leaks.py
           python3 check_site.py
 
-      - name: Commit regenerated artifacts (master push only)
+      - name: Commit artifacts + sync SW cache version (master push only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.actor != 'github-actions[bot]'
         run: |
-          if git diff --quiet; then
-            echo "nothing to regenerate — already fresh"
+          # Bump the service-worker cache version whenever a PRECACHED asset's
+          # content changes — including hand-edited files (js/*.js, *.css, *.html)
+          # that no generator touches — or whenever regeneration dirtied the tree.
+          # Precached assets are served cache-first and never revalidated, so without
+          # a bump a changed one ships stale to returning visitors (hit 2026-12: a
+          # js/blog.js fix sat behind the old cache because only generated content
+          # used to trigger the bump).
+          mapfile -t ASSETS < <(awk '/const PRECACHE = \[/{f=1;next} /\];/{f=0} f' sw.js \
+            | grep -oE "'/[^']*'" | tr -d "'" | sed 's#^/$#/index.html#; s#^/##')
+          HASH=$(for f in "${ASSETS[@]}"; do [ -f "$f" ] && sha1sum "$f"; done | sort | sha1sum | cut -c1-12)
+          STORED=$(grep -oE "PRECACHE_HASH = '[^']*'" sw.js | sed "s/.*'\(.*\)'/\1/")
+          bump=0
+          [ "$HASH" != "$STORED" ] && bump=1    # a precached asset changed
+          git diff --quiet || bump=1            # regeneration changed something
+          if [ "$bump" = "0" ]; then
+            echo "SW cache already in sync — nothing to commit"
             exit 0
           fi
           v=$(grep -oE "'v[0-9]+'" sw.js | head -1 | tr -dc 0-9)
           sed -i "s/const VERSION = 'v${v}';/const VERSION = 'v$((v + 1))';/" sw.js
+          sed -i "s/const PRECACHE_HASH = '[^']*';/const PRECACHE_HASH = '${HASH}';/" sw.js
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "CI: regenerate OG/feed/sitemap/configs/pagefind, bump SW cache [skip ci]"
+          git commit -m "CI: regenerate artifacts + bump SW cache [skip ci]"
           git push
