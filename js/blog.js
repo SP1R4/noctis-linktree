@@ -1,14 +1,12 @@
-// Renders the blog post list from posts.json with tag filtering.
-// Search uses Pagefind (full-text index) when available, falling back
-// to a substring match on title/description/tags if it fails to load.
+// Renders the blog post list from posts.json with tag filtering and search.
+// Search is a word-prefix match over title / description / tags (both
+// languages): every query word must prefix some word in a post. It is instant,
+// deterministic, and narrows monotonically as you type. Full-text body search
+// lives in the global Ctrl/Cmd+K modal (js/search.js).
 
 let posts = [];
 let activeFilter = null;
 let searchQuery = '';
-let pagefindMod = null;
-let pagefindReady = false;
-let pagefindUrls = null;
-let pagefindReqId = 0;
 
 // Special (non-tag) filter: the N most recent posts by date.
 const RECENT = '__recent__';
@@ -18,39 +16,17 @@ const PAGE_SIZE = 24;
 let shownCount = PAGE_SIZE;
 let lastRenderKey = null;
 
-async function initPagefind() {
-  try {
-    pagefindMod = await import('/pagefind/pagefind.js');
-    if (pagefindMod.options) await pagefindMod.options({ baseUrl: '/' });
-    pagefindReady = true;
-  } catch (e) {
-    pagefindReady = false;
-  }
+// Split text into lowercase word tokens (Latin + Greek + digits).
+function searchWords(s) {
+  return (s || '').toLowerCase().split(/[^a-z0-9α-ωάέήίόύώϊϋΐΰ]+/i).filter(Boolean);
 }
-initPagefind();
-
-async function runPagefind(query) {
-  const myReq = ++pagefindReqId;
-  if (!pagefindReady || !pagefindMod || !query.trim()) {
-    pagefindUrls = null;
-    return;
-  }
-  try {
-    const result = await pagefindMod.search(query);
-    if (myReq !== pagefindReqId) return;
-    const set = new Set();
-    await Promise.all(result.results.map(async r => {
-      const d = await r.data();
-      try {
-        const u = new URL(d.url, location.href);
-        set.add(u.pathname.replace(/^\//, ''));
-      } catch {}
-    }));
-    if (myReq !== pagefindReqId) return;
-    pagefindUrls = set;
-  } catch (e) {
-    pagefindUrls = null;
-  }
+// A post matches when every query word prefixes some word in its searchable
+// text (title + description + tags, EN and EL). Prefix (not substring) keeps
+// short queries from matching a letter buried inside unrelated words.
+function postMatches(p, queryWords) {
+  if (!queryWords.length) return true;
+  const hay = searchWords([p.title, p.description, p.title_el, p.description_el, (p.tags || []).join(' ')].join(' '));
+  return queryWords.every(qw => hay.some(w => w.startsWith(qw)));
 }
 
 const t = (k) => (window.Sp1r4I18n ? window.Sp1r4I18n.t(k) : k);
@@ -151,23 +127,11 @@ function renderList() {
     countEl.textContent = '';
     return;
   }
-  const q = searchQuery.trim().toLowerCase();
+  const queryWords = searchWords(searchQuery);
   const tagFilter = activeFilter && activeFilter !== RECENT;
   let sorted = [...posts]
     .filter(p => !tagFilter || (p.tags && p.tags.includes(activeFilter)))
-    .filter(p => {
-      if (!q) return true;
-      const haystack = [p.title, p.description, p.title_el, p.description_el, ...(p.tags || [])].join(' ').toLowerCase();
-      const substr = haystack.includes(q);
-      // Pagefind builds a per-language index, so in Greek (lang=el) it returns
-      // the -el twin URLs; match against both language URLs, and keep the
-      // substring match as a union so twin-less posts stay findable in el mode.
-      if (pagefindUrls) {
-        const urls = [p.html, p.html_el].filter(Boolean);
-        return urls.some(u => pagefindUrls.has(u)) || substr;
-      }
-      return substr;
-    })
+    .filter(p => postMatches(p, queryWords))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   // "Recent" limits to the N newest (after any active search).
@@ -251,16 +215,10 @@ fetch('posts.json')
   });
 
 const searchEl = document.getElementById('post-search');
-let searchDebounce = null;
 if (searchEl) {
   searchEl.addEventListener('input', () => {
     searchQuery = searchEl.value;
     renderList();
-    if (searchDebounce) clearTimeout(searchDebounce);
-    searchDebounce = setTimeout(async () => {
-      await runPagefind(searchQuery);
-      renderList();
-    }, 140);
   });
 }
 
