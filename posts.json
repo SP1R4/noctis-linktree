@@ -1726,7 +1726,7 @@
       "security"
     ],
     "html": "writeups/mikrotik-hardening.html",
-    "reading_time": 6,
+    "reading_time": 7,
     "title_el": "MikroTik: Θωρακιση RouterOS",
     "description_el": "Κλείδωσε σωστά ένα box RouterOS — απενεργοποίησε τις υπηρεσίες που δεν χρησιμοποιείς, ένα firewall input-chain που προστατεύει τον ίδιο τον router, πραγματικοί λογαριασμοί χρηστών, ισχυρό crypto SSH, έκθεση neighbour-discovery και MAC-server, και το port Winbox που δεν πρέπει ποτέ να αφήσεις στο internet.",
     "html_el": "writeups/mikrotik-hardening-el.html"
