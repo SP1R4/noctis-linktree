@@ -1711,7 +1711,7 @@
       "fundamentals"
     ],
     "html": "writeups/mikrotik-first-contact.html",
-    "reading_time": 6,
+    "reading_time": 7,
     "title_el": "MikroTik: Πρωτη Επαφη",
     "description_el": "Τα πρώτα δέκα λεπτά σου με μια νέα συσκευή RouterOS — WinBox και MAC-connect, το default config και πώς να το διαβάσεις, identity, users, addressing, και ένας ασφαλής δρόμος επιστροφής αν κλειδωθείς έξω.",
     "html_el": "writeups/mikrotik-first-contact-el.html"
