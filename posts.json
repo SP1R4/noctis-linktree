@@ -792,7 +792,7 @@
       "security"
     ],
     "html": "writeups/mikrotik-dns.html",
-    "reading_time": 8
+    "reading_time": 9
   },
   {
     "slug": "cisco-syslog",
