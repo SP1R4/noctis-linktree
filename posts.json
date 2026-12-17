@@ -1818,7 +1818,7 @@
       "fundamentals"
     ],
     "html": "writeups/mikrotik-upgrades.html",
-    "reading_time": 4,
+    "reading_time": 5,
     "title_el": "MikroTik: Upgrading RouterOS Safely",
     "description_el": "Κάνε update το RouterOS χωρίς να κάνεις brick ένα απομακρυσμένο site — release channels, το upgrade δύο μερών package-συν-firmware-RouterBOARD που όλοι ξεχνάνε, backups πριν το αγγίξεις, και ένα καθαρό μονοπάτι rollback.",
     "html_el": "writeups/mikrotik-upgrades-el.html"
