@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -226,6 +240,14 @@
     </svg>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Spanning Tree — Pick RSTP, Then Set the Root</h2>
   <p class="section-thesis"><em>RouterOS bridges default to RSTP, which is what you want — fast convergence, backwards-compatible. The mistake is leaving root-bridge election to chance; you should decide which switch is root, not let MAC addresses decide.</em></p>
@@ -243,6 +265,11 @@
   root-bridge-id: 0x1000.CC:2D:...</span>
 <span class="pc">&gt;</span> <span class="out">/interface bridge port print</span>   <span class="cmt"># role/state per port: root/designated/blocking</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-stp-bonding/ui-ports.webp" type="image/webp"><img src="assets/mikrotik-stp-bonding/ui-ports.png" alt="Bridge Ports tab: ether2, ether3 and bond1 all members of the RSTP bridge." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Bridge → Ports: the two uplinks and the LACP bond, all members of the RSTP bridge. A port's role (root/designated/blocking), state and path-cost live in its row — double-click it, or add the columns, to read them.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Edge Ports &amp; the "Why Did My Link Take 30s" Question</span>
     <p>An access port with a host on it shouldn't participate in the tree — it should forward immediately. RouterOS auto-detects this (<code>edge=auto</code>), but if a port is flapping through listening/learning on every device plug-in, set <code>edge=yes</code> on host ports (the RSTP equivalent of Cisco PortFast). Conversely, never set <code>edge=yes</code> on a port going to another switch — that's how you hide a loop from STP.</p>
@@ -259,6 +286,8 @@
 # paths, switch the bridge to protocol-mode=mstp and map VLANs to MSTIs.</span></pre>
   </div>
 
+  <p class="wb-only">Path-cost and port priority are per-port properties: <strong>Bridge → Ports → double-click a port</strong> and set <em>Path Cost</em> on its dialog. WinBox doesn't show role or cost in the default column set, so <code>/interface bridge port print</code> is the faster read when you want the whole tree at a glance.</p>
+
   <p class="section-num">03</p>
   <h2 class="section-title">Bonding — Two Links, One Interface</h2>
   <p class="section-thesis"><em>When you want the bandwidth of both cables instead of blocking one, bond them. LACP (802.3ad) negotiates the aggregation with the far side so it's loop-free by design — the switches treat the pair as a single link.</em></p>
@@ -273,6 +302,11 @@
 <span class="pc">&gt;</span> <span class="out">/interface bridge port add bridge=bridge interface=bond1</span>
 <span class="pc">&gt;</span> <span class="out">/interface bonding monitor bond1</span>   <span class="cmt"># lacp status, active slaves</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-stp-bonding/ui-bonding.webp" type="image/webp"><img src="assets/mikrotik-stp-bonding/ui-bonding.png" alt="Interfaces Bonding tab: bond1 in 802.3ad mode with ether4 and ether5 as slaves." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Interfaces → Bonding: bond1 in 802.3ad mode with ether4 and ether5 as slaves. The far end must also run LACP for the aggregation to form — on this lab router, with no partner, the bond is configured but the negotiation stays down.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Bonding Adds Bandwidth for Many Flows, Not One</span>
     <p>A two-link LACP bond is <strong>2× aggregate</strong> capacity, but any <em>single</em> TCP flow still rides one member — the hash pins a conversation to a link so packets don't reorder. Ten clients each get a full gig across a 2×1G bond; one client copying a file gets one gig, not two. That's inherent to link aggregation on every vendor, not a MikroTik quirk. Both ends must run LACP (Cisco: <code>channel-group mode active</code>) or the bond won't form.</p>

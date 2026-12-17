@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -166,6 +180,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Spanning Tree — Διαλεξε RSTP, Μετα Ριξε το Root</h2>
   <p class="section-thesis"><em>Τα bridges του RouterOS κάνουν default σε RSTP, που είναι αυτό που θέλεις — γρήγορη σύγκλιση, backwards-compatible. Το λάθος είναι να αφήνεις την εκλογή root-bridge στην τύχη· εσύ πρέπει να αποφασίζεις ποιο switch είναι root, όχι να αφήνεις τις διευθύνσεις MAC να αποφασίζουν.</em></p>
@@ -183,6 +205,11 @@
   root-bridge-id: 0x1000.CC:2D:...</span>
 <span class="pc">&gt;</span> <span class="out">/interface bridge port print</span>   <span class="cmt"># role/state ανά port: root/designated/blocking</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-stp-bonding/ui-ports.webp" type="image/webp"><img src="assets/mikrotik-stp-bonding/ui-ports.png" alt="Bridge Ports tab: ether2, ether3 and bond1 all members of the RSTP bridge." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Bridge → Ports: τα δύο uplinks και το LACP bond, όλα μέλη του RSTP bridge. Ο ρόλος κάθε port (root/designated/blocking), το state και το path-cost είναι στη γραμμή του — διπλό κλικ, ή πρόσθεσε τις στήλες, για να τα δεις.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Edge Ports &amp; το Ερωτημα «Γιατι το Link μου Πηρε 30s»</span>
     <p>Ένα access port με ένα host πάνω του δεν πρέπει να συμμετέχει στο δέντρο — πρέπει να κάνει forward αμέσως. Το RouterOS το ανιχνεύει αυτόματα (<code>edge=auto</code>), αλλά αν ένα port φλαπάρει μέσα από listening/learning σε κάθε σύνδεση συσκευής, βάλε <code>edge=yes</code> στα host ports (το αντίστοιχο RSTP του Cisco PortFast). Αντίθετα, ποτέ μη βάζεις <code>edge=yes</code> σε port που πηγαίνει σε άλλο switch — έτσι κρύβεις έναν βρόχο από το STP.</p>
@@ -199,6 +226,8 @@
 # paths, γύρνα το bridge σε protocol-mode=mstp και αντιστοίχισε VLAN σε MSTI.</span></pre>
   </div>
 
+  <p class="wb-only">Το path-cost και η προτεραιότητα port είναι per-port ιδιότητες: <strong>Bridge → Ports → διπλό κλικ σε ένα port</strong> και όρισε το <em>Path Cost</em> στο dialog του. Το WinBox δεν δείχνει role ή cost στις προεπιλεγμένες στήλες, οπότε το <code>/interface bridge port print</code> είναι ο πιο γρήγορος τρόπος να δεις όλο το δέντρο μαζί.</p>
+
   <p class="section-num">03</p>
   <h2 class="section-title">Bonding — Δυο Links, Ενα Interface</h2>
   <p class="section-thesis"><em>Όταν θέλεις το bandwidth και των δύο καλωδίων αντί να μπλοκάρεις το ένα, κάν' τα bond. Το LACP (802.3ad) διαπραγματεύεται τη συσσώρευση με την απέναντι πλευρά ώστε να είναι χωρίς βρόχο εξ σχεδιασμού — τα switches αντιμετωπίζουν το ζευγάρι ως ένα μοναδικό link.</em></p>
@@ -213,6 +242,11 @@
 <span class="pc">&gt;</span> <span class="out">/interface bridge port add bridge=bridge interface=bond1</span>
 <span class="pc">&gt;</span> <span class="out">/interface bonding monitor bond1</span>   <span class="cmt"># κατάσταση lacp, ενεργά slaves</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-stp-bonding/ui-bonding.webp" type="image/webp"><img src="assets/mikrotik-stp-bonding/ui-bonding.png" alt="Interfaces Bonding tab: bond1 in 802.3ad mode with ether4 and ether5 as slaves." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Interfaces → Bonding: το bond1 σε 802.3ad mode με ether4 και ether5 ως slaves. Η απέναντι πλευρά πρέπει επίσης να τρέχει LACP για να σχηματιστεί το aggregation — σε αυτόν τον lab router, χωρίς partner, το bond είναι ρυθμισμένο αλλά η διαπραγμάτευση μένει κάτω.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Το Bonding Προσθετει Bandwidth για Πολλα Flows, Οχι Ενα</span>
     <p>Ένα bond LACP δύο links είναι <strong>2× συνολική</strong> χωρητικότητα, αλλά οποιοδήποτε <em>μεμονωμένο</em> flow TCP ακόμα ταξιδεύει σε ένα μέλος — το hash καρφώνει μια συνομιλία σε ένα link ώστε τα πακέτα να μην αναδιατάσσονται. Δέκα clients παίρνουν ο καθένας ένα πλήρες gig σε ένα bond 2×1G· ένας client που αντιγράφει ένα αρχείο παίρνει ένα gig, όχι δύο. Αυτό είναι εγγενές στο link aggregation σε κάθε vendor, όχι ιδιοτροπία του MikroTik. Και τα δύο άκρα πρέπει να τρέχουν LACP (Cisco: <code>channel-group mode active</code>) αλλιώς το bond δεν θα σχηματιστεί.</p>
