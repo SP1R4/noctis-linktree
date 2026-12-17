@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -166,6 +180,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Ο DHCP Server — Pool, Server, Network</h2>
   <p class="section-thesis"><em>Τρία αντικείμενα. Ο οδηγός <code>setup</code> τα χτίζει σε μία κίνηση, αλλά το να το κάνεις με το χέρι σου δείχνει τι κάνει το καθένα και πού να το αλλάξεις αργότερα.</em></p>
@@ -182,6 +204,13 @@
 
 <span class="pc">&gt;</span> <span class="out">/ip dhcp-server lease print</span>   <span class="cmt"># δες τα leases να εμφανίζονται καθώς ρωτάνε οι clients</span></pre>
   </div>
+
+  <p class="wb-only">Τα ίδια τρία αντικείμενα στο WinBox — <strong>IP → DHCP Server</strong>. Η γραμμή του server δένει ένα interface με ένα pool· το tab Networks κρατά το gateway και το DNS που μοιράζει το pool.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-dhcp.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-dhcp.png" alt="WinBox IP DHCP Server tab: the LAN-DHCP server bound to the bridge, using LAN-POOL with an 8h lease." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DHCP Server — το LAN-DHCP δεμένο στο bridge, αντλεί από το LAN-POOL με lease 8 ωρών.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Ενας DHCP Server ανα Broadcast Domain</span>
     <p>Δέσε τον server στο <strong>bridge</strong>, όχι σε ένα μεμονωμένο φυσικό port — το bridge είναι το broadcast domain όπου ζουν οι clients. Δέσ' τον μόνο στο <code>ether2</code> και μόνο εκείνο το port θα παίρνει διευθύνσεις. Και ποτέ μην τρέχεις δύο ενεργούς DHCP servers στο ίδιο segment: οι clients παίρνουν όποιον απαντήσει πρώτος, και θα κυνηγάς ένα φάντασμα «κάποιες φορές λάθος gateway». Για VLAN, ένας server ανά VLAN interface — δες <a href="mikrotik-vlans.html">VLANs</a>.</p>
@@ -200,6 +229,13 @@
     server=LAN-DHCP comment="NVR"</span></pre>
   </div>
 
+  <p class="wb-only"><strong>IP → DHCP Server → Leases</strong>. Μια στατική κράτηση δεν έχει dynamic flag — η συσκευή εξακολουθεί να χρησιμοποιεί DHCP αλλά το MAC είναι καρφωμένο στο 10.10.0.10.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-leases.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-leases.png" alt="WinBox DHCP Leases tab: a static reservation for the NVR at 10.10.0.10 by MAC, served by LAN-DHCP." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DHCP Server → Leases — το NVR καρφωμένο στο 10.10.0.10 μέσω MAC, από το LAN-DHCP.</figcaption>
+  </figure>
+
   <p class="section-num">03</p>
   <h2 class="section-title">NAT — Masquerade εναντι src-nat</h2>
   <p class="section-thesis"><em>Το default config χρησιμοποιεί <code>masquerade</code>, που είναι μια χαρά μέχρι που δεν είναι. Το να ξέρεις τη διαφορά είναι αυτό που ξεχωρίζει το «δουλεύει σε ένα WAN» από το «επιβιώνει το failover».</em></p>
@@ -214,6 +250,13 @@
 <span class="pc">&gt;</span> <span class="out">/ip firewall nat add chain=srcnat out-interface=ether1 \
     src-address=10.10.0.0/24 action=src-nat to-addresses=203.0.113.10</span></pre>
   </div>
+
+  <p class="wb-only"><strong>IP → Firewall → NAT</strong>. Ο κανόνας masquerade ακολουθεί όποια διεύθυνση έχει το WAN· ο κανόνας src-nat καρφώνει το LAN σε σταθερή public IP.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-nat.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-nat.png" alt="WinBox IP Firewall NAT tab: a masquerade rule on the WAN list and a src-nat rule pinning 10.10.0.0/24 to a static public IP." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT — masquerade στη λίστα WAN, συν κανόνας src-nat που χαρτογραφεί το 10.10.0.0/24 σε σταθερή public IP.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Το Κρυφο Κοστος του Masquerade στο Failover</span>
     <p>Το <code>masquerade</code> ξαναυπολογίζει τη source διεύθυνση ανά σύνδεση και, το πιο σημαντικό, <strong>ρίχνει tracked συνδέσεις όταν αλλάζει η διεύθυνση του interface</strong> — που είναι στην πραγματικότητα χρήσιμο σε ένα flap WAN. Αλλά σε έναν router με πολλές συνδέσεις είναι μετρήσιμα πιο βαρύ από το <code>src-nat</code>. Κανόνας: <em>masquerade για WAN με dynamic IP, src-nat όταν το δημόσιο IP είναι static.</em> Όταν χτίσεις <a href="starlink-mikrotik-failover.html">dual-WAN failover</a>, θα θέλεις έναν κανόνα masquerade ανά WAN κλειδωμένο στο out-interface ώστε οι μεταφράσεις να ακολουθούν το ζωντανό path.</p>
@@ -230,6 +273,13 @@
 # Αφαίρεσε τις μπαγιάτικες συνδέσεις ώστε να ξανα-αξιολογηθούν με τον νέο κανόνα:</span>
 <span class="pc">&gt;</span> <span class="out">/ip firewall connection remove [find src-address~"10.10.0"]</span></pre>
   </div>
+
+  <p class="wb-only"><strong>IP → Firewall → Connections</strong> — ο ζωντανός πίνακας conntrack πάνω στον οποίο στηρίζονται και το NAT και το firewall. Οι στήλες reply-address δείχνουν τη μετάφραση που πήρε κάθε ροή.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-conn.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-conn.png" alt="WinBox IP Firewall Connections tab: live TCP and ICMP flows with their state flags and NAT reply addresses." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Connections — ζωντανές ροές TCP και ICMP με τα state flags και τις NAT reply διευθύνσεις τους.</figcaption>
+  </figure>
 
   <div class="takeaways">
     <p class="takeaways-title">Βασικα Συμπερασματα</p>

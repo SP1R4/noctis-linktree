@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -218,6 +232,14 @@
     </svg>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">The DHCP Server — Pool, Server, Network</h2>
   <p class="section-thesis"><em>Three objects. The <code>setup</code> wizard builds them in one go, but doing it by hand shows you what each does and where to change it later.</em></p>
@@ -234,6 +256,13 @@
 
 <span class="pc">&gt;</span> <span class="out">/ip dhcp-server lease print</span>   <span class="cmt"># watch leases appear as clients ask</span></pre>
   </div>
+
+  <p class="wb-only">The same three objects in WinBox — <strong>IP → DHCP Server</strong>. The server row ties an interface to a pool; the Networks tab holds the gateway and DNS the pool hands out.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-dhcp.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-dhcp.png" alt="WinBox IP DHCP Server tab: the LAN-DHCP server bound to the bridge, using LAN-POOL with an 8h lease." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DHCP Server — LAN-DHCP bound to the bridge, drawing from LAN-POOL with an 8-hour lease.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — One DHCP Server Per Broadcast Domain</span>
     <p>Bind the server to the <strong>bridge</strong>, not a single physical port — the bridge is the broadcast domain the clients live in. Bind it to <code>ether2</code> alone and only that port gets addresses. And never run two enabled DHCP servers on the same segment: clients take whichever answers first, and you'll chase a "sometimes wrong gateway" ghost. For VLANs, one server per VLAN interface — see <a href="mikrotik-vlans.html">VLANs</a>.</p>
@@ -252,6 +281,13 @@
     server=LAN-DHCP comment="NVR"</span></pre>
   </div>
 
+  <p class="wb-only"><strong>IP → DHCP Server → Leases</strong>. A static reservation shows no dynamic flag — the device still uses DHCP but the MAC is pinned to 10.10.0.10.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-leases.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-leases.png" alt="WinBox DHCP Leases tab: a static reservation for the NVR at 10.10.0.10 by MAC, served by LAN-DHCP." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DHCP Server → Leases — the NVR pinned to 10.10.0.10 by MAC, served by LAN-DHCP.</figcaption>
+  </figure>
+
   <p class="section-num">03</p>
   <h2 class="section-title">NAT — Masquerade vs src-nat</h2>
   <p class="section-thesis"><em>The default config uses <code>masquerade</code>, which is fine until it isn't. Knowing the difference is what separates "it works on one WAN" from "it survives failover."</em></p>
@@ -266,6 +302,13 @@
 <span class="pc">&gt;</span> <span class="out">/ip firewall nat add chain=srcnat out-interface=ether1 \
     src-address=10.10.0.0/24 action=src-nat to-addresses=203.0.113.10</span></pre>
   </div>
+
+  <p class="wb-only"><strong>IP → Firewall → NAT</strong>. The masquerade rule follows whatever address the WAN has; the src-nat rule pins the LAN to a fixed public IP.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-nat.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-nat.png" alt="WinBox IP Firewall NAT tab: a masquerade rule on the WAN list and a src-nat rule pinning 10.10.0.0/24 to a static public IP." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT — masquerade on the WAN list, plus a src-nat rule mapping 10.10.0.0/24 to a static public IP.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Masquerade's Hidden Cost on Failover</span>
     <p><code>masquerade</code> recomputes the source address per connection and, crucially, <strong>drops tracked connections when the interface's address changes</strong> — which is actually helpful on a WAN flap. But on a router with many connections it's measurably heavier than <code>src-nat</code>. Rule of thumb: <em>masquerade for dynamic-IP WANs, src-nat when the public IP is static.</em> When you build <a href="starlink-mikrotik-failover.html">dual-WAN failover</a>, you'll want a masquerade rule per WAN keyed on the out-interface so translations follow the live path.</p>
@@ -282,6 +325,13 @@
 # Remove the stale connections so they re-evaluate against the new rule:</span>
 <span class="pc">&gt;</span> <span class="out">/ip firewall connection remove [find src-address~"10.10.0"]</span></pre>
   </div>
+
+  <p class="wb-only"><strong>IP → Firewall → Connections</strong> — the live conntrack table NAT and the firewall both ride on. The reply-address columns show the translation each flow received.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dhcp-nat/ui-conn.webp" type="image/webp"><img src="assets/mikrotik-dhcp-nat/ui-conn.png" alt="WinBox IP Firewall Connections tab: live TCP and ICMP flows with their state flags and NAT reply addresses." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Connections — live TCP and ICMP flows with their state flags and NAT reply addresses.</figcaption>
+  </figure>
 
   <div class="takeaways">
     <p class="takeaways-title">Takeaways</p>
