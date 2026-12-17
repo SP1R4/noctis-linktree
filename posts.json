@@ -1741,7 +1741,7 @@
       "fundamentals"
     ],
     "html": "writeups/mikrotik-dhcp-nat.html",
-    "reading_time": 5,
+    "reading_time": 6,
     "title_el": "MikroTik: DHCP Server & NAT",
     "description_el": "Μοίρασε διευθύνσεις και μοιράσου ένα δημόσιο IP — ένα IP pool, ένας DHCP server με reservations, masquerade vs src-nat, και το μοντέλο connection-tracking που κάνει το NAT του RouterOS να συμπεριφέρεται όπως συμπεριφέρεται.",
     "html_el": "writeups/mikrotik-dhcp-nat-el.html"
