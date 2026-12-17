@@ -2730,7 +2730,7 @@
     "series": "mikrotik-routeros",
     "series_name": "MikroTik RouterOS Fundamentals",
     "series_order": 8,
-    "reading_time": 11,
+    "reading_time": 13,
     "title_el": "Το Firewall του RouterOS, Σωστα",
     "description_el": "Connection tracking, μια default-deny input chain που δεν μπορεί να σε κλειδώσει έξω, μια forward chain με FastTrack που δεν σπάει το QoS, και rate-limiting με address-list για brute-force — χτισμένο από πρώτες αρχές.",
     "html_el": "writeups/mikrotik-firewall-el.html",
