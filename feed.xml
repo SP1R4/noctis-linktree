@@ -7,6 +7,25 @@
     <language>en</language>
     <atom:link href="https://s-markakis.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard</title>
+      <link>https://s-markakis.github.io/blog.html#cisco-dhcp-security</link>
+      <guid>https://s-markakis.github.io/blog.html#cisco-dhcp-security</guid>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <description>The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.</description>
+      <category>cisco</category>
+      <category>switching</category>
+      <category>security</category>
+    </item>
+    <item>
+      <title>Wi-Fi Security &amp; Roaming: WPA3, PMF and Fast Transition</title>
+      <link>https://s-markakis.github.io/blog.html#wifi-security-roaming</link>
+      <guid>https://s-markakis.github.io/blog.html#wifi-security-roaming</guid>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Two orthogonal Wi-Fi problems, one post: trust (WPA3's SAE kills the offline handshake crack, 802.11w stops deauth and evil-twin) and mobility (802.11k/v/r let clients roam between APs without the call dropping). Vendor-neutral, with the transition-mode and old-client gotchas that bite real deployments.</description>
+      <category>wireless</category>
+      <category>security</category>
+    </item>
+    <item>
       <title>HTB: DoubleTake</title>
       <link>https://s-markakis.github.io/blog.html#htb-doubletake</link>
       <guid>https://s-markakis.github.io/blog.html#htb-doubletake</guid>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Wi-Fi Security &amp; Roaming: WPA3, PMF and Fast Transition — S. Markakis</title>
+<meta name="description" content="Two orthogonal Wi-Fi problems, one post: trust (WPA3's SAE kills the offline handshake crack, 802.11w stops deauth and evil-twin) and mobility (802.11k/v/r let clients roam between APs without the call dropping). Vendor-neutral, with the transition-mode and old-client gotchas that bite real deployments.">
+<meta property="og:title" content="Wi-Fi Security &amp; Roaming: WPA3, PMF and Fast Transition — S. Markakis">
+<meta property="og:description" content="Two orthogonal Wi-Fi problems, one post: trust (WPA3's SAE kills the offline handshake crack, 802.11w stops deauth and evil-twin) and mobility (802.11k/v/r let clients roam between APs without the call dropping). Vendor-neutral, with the transition-mode and old-client gotchas that bite real deployments.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/wifi-security-roaming-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Wi-Fi Security & Roaming: WPA3, PMF and Fast Transition",
+  "description": "Two orthogonal Wi-Fi problems, one post: trust (WPA3's SAE kills the offline handshake crack, 802.11w stops deauth and evil-twin) and mobility (802.11k/v/r let clients roam between APs without the call dropping). Vendor-neutral, with the transition-mode and old-client gotchas that bite real deployments.",
+  "datePublished": "2026-12-16",
+  "dateModified": "2026-12-16",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/wifi-security-roaming.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png",
+  "keywords": [
+    "wireless",
+    "wifi",
+    "security"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#wifi-security-roaming"
+  },
+  "timeRequired": "PT13M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Back to blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><strong style="color:var(--mid);">English</strong> &nbsp;·&nbsp; <a href="wifi-security-roaming-el.html" style="font-weight:600;">Ελληνικά</a></p>
+
+  <p class="post-meta"><span>Wireless / Security</span> &nbsp;·&nbsp; Deep Dive &nbsp;·&nbsp; December 2026</p>
+  <h1 class="post-title">Wi-Fi Security<br>&amp; Roaming</h1>
+  <p class="post-subtitle">WPA3, PMF and Fast Transition — vendor-neutral. Wi-Fi asks two separate questions the alphabet soup keeps tangling: <em>can anyone trust this connection</em> (WPA3's SAE, 802.11w) and <em>can a phone move between access points without the call dropping</em> (802.11k/v/r). They're orthogonal, they solve different failures, and each has a gotcha that breaks older clients if you flip it on blind.</p>
+  <div class="tags">
+    <span class="tag">Wi-Fi</span>
+    <span class="tag">WPA3</span>
+    <span class="tag">SAE</span>
+    <span class="tag">802.11w / PMF</span>
+    <span class="tag">802.11r / FT</span>
+    <span class="tag">Roaming</span>
+    <span class="tag">Security</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: roaming handoff — legacy full re-auth vs 802.11r FT (theme-aware) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 210" role="img" aria-label="Animated roam between two access points: a legacy handoff needs a full re-authentication and stalls the call, while 802.11r Fast Transition pre-shares the key and hands off seamlessly">
+      <style>
+        .wbox{fill:var(--card);stroke-width:1.5;}
+        .wlbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;text-anchor:middle;}
+        .wsub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:9px;text-anchor:middle;}
+        .wline{stroke:var(--accent);stroke-width:1.5;opacity:.25;stroke-dasharray:4 4;}
+        .wcap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .client{fill:var(--gotcha);}
+        @keyframes roam{0%{transform:translate(150px,150px);}6%{transform:translate(150px,150px);}44%{transform:translate(560px,150px);}50%{transform:translate(560px,150px);}56%{transform:translate(560px,150px);}94%{transform:translate(150px,150px);}100%{transform:translate(150px,150px);}}
+        @keyframes legacyCap{0%,48%{opacity:1;}52%,100%{opacity:0;}}
+        @keyframes ftCap{0%,50%{opacity:0;}54%,98%{opacity:1;}100%{opacity:0;}}
+        .d-client{animation:roam 8s ease-in-out infinite;}
+        .c-legacy{animation:legacyCap 8s ease-in-out infinite;}
+        .c-ft{animation:ftCap 8s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .d-client{animation:none;transform:translate(355px,150px);}
+          .c-legacy{animation:none;opacity:1;}
+          .c-ft{animation:none;opacity:0;}
+          .wline{opacity:.5;}
+        }
+      </style>
+      <!-- APs -->
+      <rect class="wbox" x="80" y="40" width="130" height="46" rx="6" style="stroke:var(--accent);"/>
+      <text class="wlbl" x="145" y="62">AP 1</text>
+      <text class="wsub" x="145" y="78">lobby</text>
+      <rect class="wbox" x="510" y="40" width="130" height="46" rx="6" style="stroke:var(--accent);"/>
+      <text class="wlbl" x="575" y="62">AP 2</text>
+      <text class="wsub" x="575" y="78">conference room</text>
+      <!-- coverage path -->
+      <line class="wline" x1="145" y1="90" x2="145" y2="150"/>
+      <line class="wline" x1="575" y1="90" x2="575" y2="150"/>
+      <line class="wline" x1="150" y1="168" x2="600" y2="168"/>
+      <text class="wcap" x="360" y="186">client walks lobby → conference room</text>
+      <!-- captions cross-faded -->
+      <text class="wcap c-legacy" x="360" y="118" style="fill:var(--accent);font-weight:700;">LEGACY: full 802.1X + 4-way re-auth ≈ 400 ms → call drops</text>
+      <text class="wcap c-ft" x="360" y="118" style="fill:var(--defender);font-weight:700;">802.11r FT: PMK pre-shared, handshake skipped ≈ 20 ms → seamless</text>
+      <!-- moving client -->
+      <g class="d-client">
+        <circle class="client" r="9"/>
+        <text x="0" y="22" style="fill:var(--body);font-family:var(--font-body),sans-serif;font-size:8px;text-anchor:middle;">phone</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Thesis -->
+  <div class="thesis-card">
+    <p>Wi-Fi advice usually arrives as a pile of acronyms with no spine. The spine is this: a wireless network has to answer <strong>two unrelated questions</strong>, and almost every standard belongs cleanly to one or the other. The first is <em>trust</em> — can an outsider read your traffic, crack your password offline, or impersonate your network? That's <strong>WPA3</strong> (specifically its <strong>SAE</strong> handshake) and <strong>802.11w</strong> (Protected Management Frames). The second is <em>mobility</em> — when a phone on a call walks from one access point to the next, does the handoff happen fast enough that nobody notices? That's <strong>802.11k, v and r</strong>.</p>
+    <p>They're orthogonal because you can have either without the other: a rock-solid WPA3 network where every roam drops the Teams call, or a buttery-smooth roaming fabric still running crackable WPA2. This post takes each axis in turn — what the old thing got wrong, what the new thing actually changes, and the one gotcha on each that turns "more secure / smoother" into "half the office can't connect." It's deliberately vendor-neutral: the knobs live under different menus on Cisco, MikroTik, UniFi, Aruba, but the standards and the trade-offs are identical. For the per-box config, see the <a href="cisco-wireless-ap.html">Cisco Wireless</a> and <a href="mikrotik-capsman.html">MikroTik CAPsMAN</a> posts.</p>
+    <div class="prereqs-label">Prerequisites</div>
+    <ul class="prereqs-list">
+      <li>Basic Wi-Fi terms — SSID, AP, the 4-way handshake, PSK vs Enterprise</li>
+      <li>For the Enterprise half — <a href="cisco-8021x.html">802.1X Port Authentication</a> (same RADIUS, over the air)</li>
+      <li>Why segmentation matters regardless of encryption — <a href="guest-wifi-isolation.html">Why Guest Wi-Fi Needs Its Own Network</a></li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">Why WPA2 Had to Die</h2>
+  <p class="section-thesis"><em>WPA2 has two unfixable flaws, and both are routinely exploited with tools anyone can download. Understanding them is the whole reason WPA3 exists — everything in the next two sections is a direct answer to one of these.</em></p>
+
+  <p><strong>Flaw one: the password can be cracked offline.</strong> WPA2-Personal derives its session keys from the passphrase during a four-message exchange, the <em>4-way handshake</em>. An attacker doesn't need to be connected — they just need to <em>capture</em> that handshake off the air (or, with the PMKID attack, grab a single frame from the AP without any client at all). Then they walk away and run it through <code>hashcat</code> on a GPU, trying billions of candidate passphrases <em>offline</em>, as fast as the hardware allows. A weak or human-chosen password falls in minutes. There is no rate-limit, no lockout — the maths happens on the attacker's machine.</p>
+
+  <p><strong>Flaw two: management frames are unprotected.</strong> The frames that <em>manage</em> a connection — associate, disassociate, and especially <em>deauthenticate</em> — are sent in the clear with no authentication, even on an encrypted network. So anyone can forge a "deauth" frame and kick any client off at will. That's not just a nuisance: a forced deauth makes the client reconnect, which is how the attacker <em>captures a fresh handshake</em> to crack, and it's the mechanism behind the <strong>evil twin</strong> — knock you off the real AP so you latch onto the attacker's identically-named one.</p>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">WPA3-Personal: SAE Kills the Offline Crack</h2>
+  <p class="section-thesis"><em>WPA3-Personal replaces the crackable handshake with a password-authenticated key exchange. Capture all you like — there's no offline guessing to do, and a past capture can't be decrypted even if the password later leaks.</em></p>
+
+  <p>WPA3-Personal swaps the PSK handshake for <strong>SAE</strong> (Simultaneous Authentication of Equals, the "Dragonfly" protocol). SAE is a <em>password-authenticated key exchange</em>: both sides prove they know the password through a Diffie-Hellman-style exchange that <strong>never transmits anything an attacker can test offline</strong>. Each guess at the password requires a <em>fresh, live interaction with the AP</em> — so guessing is throttled to online speed, and the AP can rate-limit and lock out. A weak password is still a bad idea, but it is no longer a catastrophe you lose on captured traffic alone.</p>
+
+  <p>SAE also gives <strong>forward secrecy</strong>: each session negotiates unique keys, so capturing today's encrypted traffic and learning the password next year still doesn't decrypt it — the opposite of WPA2, where the passphrase unlocks any capture ever made. Modern deployments use the <strong>Hash-to-Element (H2E)</strong> variant of SAE, which closes the timing/side-channel issues (the original "Dragonblood" findings) in the earlier hunting-and-pecking method.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — WPA3 "Transition Mode" Is a Downgrade Waiting to Happen</span>
+    <p>To support old clients, most APs offer <strong>WPA3-Transition</strong> (a.k.a. mixed mode): the same SSID accepts both WPA3/SAE and WPA2/PSK. The problem is an attacker can simply <em>pretend to be a WPA2-only client</em> and force the network down to the crackable path — so a transition SSID gives you WPA2's security with WPA3's marketing. For anything sensitive, run a <strong>WPA3-only</strong> SSID and put the genuinely legacy devices on a separate, segmented WPA2 SSID you treat as untrusted (same logic as <a href="guest-wifi-isolation.html">guest isolation</a>). Transition mode is a migration stage, not a destination.</p>
+  </div>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">PMF / 802.11w — The Highest-Impact Knob</h2>
+  <p class="section-thesis"><em>Protected Management Frames authenticate the deauth/disassoc frames that WPA2 left wide open. It's mandatory in WPA3 and optional in WPA2 — and turning it on is the single biggest security improvement most networks can make in one setting.</em></p>
+
+  <p><strong>802.11w / Protected Management Frames (PMF)</strong> cryptographically protects the management frames flaw one relied on — deauth, disassoc and action frames are now signed, so a forged "get off the network" frame is simply ignored. That one change defeats the <em>deauthentication flood</em>, removes the easy handshake-capture trigger, and takes the legs out from under the most common evil-twin setup. It is the highest security-per-click setting in all of Wi-Fi.</p>
+
+  <p>PMF has three modes per SSID: <strong>disabled</strong>, <strong>capable/optional</strong> (protect clients that support it, still admit those that don't), and <strong>required</strong> (reject clients that can't do PMF). WPA3 makes <em>required</em> mandatory; on a WPA2 network it's an opt-in you should set to <em>capable</em> at minimum. The reason it isn't simply "required everywhere" is the next gotcha.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — "PMF Required" Evicts Ancient Clients</span>
+    <p>Devices made before roughly 2016 — some cheap IoT, old printers, legacy barcode scanners, a few medical devices — have no 802.11w support and will <strong>silently fail to associate</strong> to a <em>PMF-required</em> SSID, with no useful error on the device. On a fresh WPA3-only SSID that's fine (those devices couldn't do WPA3 anyway). But if you flip an existing WPA2 SSID straight to PMF-required, expect a wave of "the scanner won't connect" tickets. Roll it as <em>PMF-capable</em> first, watch which clients negotiate it, then move the modern fleet to a required SSID and the stragglers to a segmented legacy one.</p>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">WPA3-Enterprise &amp; the Evil-Twin Gap</h2>
+  <p class="section-thesis"><em>Enterprise mode authenticates users against RADIUS instead of a shared password — but it has its own quietly-skipped step that leaves the evil-twin door open: server certificate validation.</em></p>
+
+  <p>WPA3-Enterprise is 802.1X over the air — the same supplicant / authenticator / RADIUS triad as wired <a href="cisco-8021x.html">802.1X</a>, so each user authenticates with their own identity (certificate or username/password) and a stolen laptop loses access the moment HR disables the account. There's also a <strong>192-bit mode</strong> for high-assurance environments (government, finance) that pins a consistent suite of strong ciphers end to end.</p>
+
+  <p>The flaw Enterprise <em>doesn't</em> fix by default is the one people forget: in PEAP/EAP the client builds a TLS tunnel to the RADIUS server, and if the client <strong>doesn't validate the server's certificate</strong>, an evil twin can stand up a fake RADIUS, accept the tunnel, and harvest the inner credentials (classic <code>hostapd-wpe</code>). The fix is client-side: push a profile that pins the expected CA and server name so the supplicant refuses an unknown RADIUS — the same "validate the server cert" discipline from the wired 802.1X and <a href="cisco-syslog.html">syslog-TLS</a> posts. Enterprise without server validation is a credential-harvesting trap wearing a security badge.</p>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">Roaming, Part 1 — The Sticky-Client Problem &amp; 802.11k/v</h2>
+  <p class="section-thesis"><em>Switching axes entirely: nothing here is about security. The question is why a phone clings to a distant AP, and how two lightweight standards help it make a better, earlier decision about where to go.</em></p>
+
+  <p>First, the fact that surprises people: <strong>the client decides when and where to roam, not the network.</strong> The AP can nudge, but the phone owns the choice — which is why a laptop will happily cling to the lobby AP at -80 dBm, three rooms away, rather than hop to the strong AP overhead. That's the <strong>sticky client</strong>, and it's the root of most "the Wi-Fi is slow over here" complaints.</p>
+
+  <p><strong>802.11k (Neighbor Reports)</strong> helps the client <em>find</em> candidates: instead of blindly scanning every channel, it asks the current AP for a list of nearby APs on the same network and their channels, so it knows exactly where to look. <strong>802.11v (BSS Transition Management)</strong> lets the network <em>suggest</em> a move: "AP 3 overhead is a better choice, consider shifting." Neither forces anything — together they just make the client's own decision faster and better-informed. They're low-risk and widely compatible; turn them on first.</p>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">Roaming, Part 2 — 802.11r Fast Transition</h2>
+  <p class="section-thesis"><em>Finding a better AP is half the battle; the other half is handing off without re-running the whole security handshake. 802.11r pre-distributes the keys so the roam skips the expensive part — and it's the one with the nastiest compatibility gotcha.</em></p>
+
+  <p>Even once a client picks a new AP, a normal roam means re-doing the association <em>and the security handshake</em> — on WPA2/3-Enterprise that includes a full 802.1X/EAP exchange back to RADIUS, which can take <strong>hundreds of milliseconds</strong>. For data that's invisible; for a live VoIP or video call it's an audible dropout every time you cross a cell boundary.</p>
+
+  <p><strong>802.11r Fast Transition (FT)</strong> fixes this by deriving a key hierarchy once and <em>pre-distributing</em> the per-AP keys across the AP group, so when the client roams the two sides already share a master key and skip straight to a short 4-message FT exchange — no fresh EAP, no full 4-way. Roam time drops from ~400 ms to <strong>under 50 ms</strong>, below the threshold a call notices. FT comes in two flavours: <strong>over-the-air</strong> (the client talks to the target AP directly) and <strong>over-the-DS</strong> (through the current AP via the wired distribution system) — most controllers pick sensibly; the choice rarely matters outside dense high-speed roaming.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — 802.11r Breaks Clients That Half-Support It</span>
+    <p>FT is the roaming feature most likely to cause mysterious connection failures. Some older or budget clients — certain Android builds, old Intel Wi-Fi drivers, a few IoT stacks — advertise FT but implement it badly, and on an FT-enabled SSID they fail to associate, loop on auth, or roam <em>worse</em>. The battle-tested pattern: put FT on a dedicated SSID for the devices that need it (voice handsets, roaming tablets) and keep a plain non-FT SSID for the general fleet, or enable FT only after testing your actual client mix. "Turn on 802.11r everywhere" is how you generate a week of intermittent-disconnect tickets with no obvious cause.</p>
+  </div>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Roaming Isn't Only Standards — Design Carries Half the Load</span>
+    <p>No amount of k/v/r rescues bad RF. Seamless roaming needs <strong>overlapping coverage</strong> (cells that overlap ~15–20% so there's a strong next-AP before the current one dies), <strong>sane transmit power</strong> (cranking every AP to max creates one giant sticky cell with no reason to roam), and a <strong>consistent SSID/security config</strong> across all APs so FT keys actually match. Band-steering and minimum-RSSI "kick the sticky client" knobs are vendor features layered on top — useful, but they're nudges, not the standards. Get the RF layout right and k/v/r polish it; get it wrong and no feature saves you.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">What to Actually Enable</h2>
+  <p class="section-thesis"><em>Two axes, a handful of settings. Here's the realistic default for a modern SMB — a hotel, clinic or office — and the compatibility trade behind each.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Setting</th><th>Recommendation &amp; trade</th></tr></thead>
+    <tbody>
+      <tr><td>WPA3-only SSID</td><td>For staff/sensitive. Kills offline cracking. Legacy kit goes on a separate segmented SSID.</td></tr>
+      <tr><td>PMF</td><td>Required on WPA3-only; capable on any WPA2 SSID. Biggest single security win.</td></tr>
+      <tr><td>WPA3-Transition</td><td>Migration stage only — don't leave it as the permanent state of a sensitive SSID.</td></tr>
+      <tr><td>Enterprise + server-cert pin</td><td>Where identity matters; the cert validation is the half that stops the evil twin.</td></tr>
+      <tr><td>802.11k + v</td><td>On by default — low-risk, widely compatible, better client roaming decisions.</td></tr>
+      <tr><td>802.11r (FT)</td><td>On for voice/roaming SSIDs after testing the client mix; cautious elsewhere.</td></tr>
+      <tr><td>6 GHz (Wi-Fi 6E/7)</td><td>Mandates WPA3 + PMF — no WPA2 allowed on 6 GHz at all. A clean forcing function.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Our Honest Take for Cretan SMBs</span>
+    <p>The order of impact for a small hotel or clinic is clear: <strong>turn on PMF</strong> (capable at least) — it's one setting and defeats the deauth/evil-twin bread-and-butter. <strong>Move staff to WPA3-only</strong> and herd the old scanners and IoT onto a segmented legacy SSID you don't trust. <strong>Enable 802.11k/v everywhere</strong> for better roaming at no real risk. Save <strong>802.11r</strong> for where someone actually walks and talks — a hotel with staff on Wi-Fi handsets — and test it against the real devices first. And remember the thing no standard fixes: roaming lives or dies on RF design. Pairs with <a href="cisco-wireless-ap.html">Cisco Wireless</a>, <a href="mikrotik-capsman.html">MikroTik CAPsMAN</a>, and <a href="guest-wifi-isolation.html">guest isolation</a>.</p>
+  </div>
+
+  <!-- TAKEAWAYS -->
+  <div class="takeaways">
+    <p class="takeaways-title">Takeaways</p>
+    <ol>
+      <li><strong>Wi-Fi answers two orthogonal questions.</strong> Trust (WPA3/SAE, 802.11w) and mobility (802.11k/v/r) are independent — you can get either wrong while the other is perfect.</li>
+      <li><strong>WPA2 dies on two flaws:</strong> the captured 4-way handshake (or PMKID) is crackable offline, and unprotected management frames allow deauth floods and evil twins. WPA3 answers both.</li>
+      <li><strong>SAE ends the offline crack.</strong> Each password guess needs a live exchange with the AP, so guessing is throttled to online speed — plus forward secrecy, so old captures stay unreadable even if the password later leaks.</li>
+      <li><strong>PMF (802.11w) is the highest-impact single setting.</strong> It authenticates management frames, killing deauth floods and the easy evil-twin. <em>Capable</em> at minimum on WPA2; <em>required</em> on WPA3.</li>
+      <li><strong>Transition mode is a downgrade.</strong> A mixed WPA3/WPA2 SSID lets an attacker force WPA2; run WPA3-only for anything sensitive and segment the legacy devices.</li>
+      <li><strong>Enterprise's weak link is server-cert validation.</strong> Without it, a fake RADIUS harvests credentials. Pin the CA and server name client-side.</li>
+      <li><strong>The client owns the roam; k/v help it decide, r makes the handoff fast.</strong> 802.11r drops roam time from ~400 ms to under 50 ms — but it's the feature most likely to break half-compatible clients, so scope it and test.</li>
+      <li><strong>No standard fixes bad RF.</strong> Overlapping cells, sane power, and a consistent config across APs are what make roaming seamless; k/v/r only polish a sound design.</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Wi-Fi that's actually secure — and roams — for a hotel or clinic in Crete?</h3>
+    <p>Most "slow Wi-Fi" and "it's not secure" complaints trace to a handful of settings and the RF layout behind them. I move staff to WPA3 with PMF, segment the legacy devices that can't follow, pin the Enterprise server cert so an evil twin can't harvest logins, and tune k/v/r against your real client mix — then prove the roam holds up on a live call, not just a survey heatmap.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Book a Discovery Call →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← All writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

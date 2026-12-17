@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Ασφάλεια &amp; Roaming Wi-Fi: WPA3, PMF και Fast Transition — S. Markakis</title>
+<meta name="description" content="Δύο ορθογώνια προβλήματα Wi-Fi, ένα post: εμπιστοσύνη (το SAE του WPA3 σκοτώνει το offline σπάσιμο του handshake, το 802.11w σταματά deauth και evil-twin) και κινητικότητα (802.11k/v/r για roaming μεταξύ AP χωρίς να πέφτει η κλήση). Vendor-neutral, με τα transition-mode και old-client gotchas που δαγκώνουν σε πραγματικά deployments.">
+<meta property="og:title" content="Ασφάλεια &amp; Roaming Wi-Fi: WPA3, PMF και Fast Transition — S. Markakis">
+<meta property="og:description" content="Δύο ορθογώνια προβλήματα Wi-Fi: εμπιστοσύνη (SAE/WPA3, 802.11w) και κινητικότητα (802.11k/v/r), με τα gotchas που σπάνε παλιούς clients. Vendor-neutral.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/wifi-security-roaming-el.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/wifi-security-roaming-el.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/wifi-security-roaming-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/wifi-security-roaming.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Ασφάλεια & Roaming Wi-Fi: WPA3, PMF και Fast Transition",
+  "description": "Δύο ορθογώνια προβλήματα Wi-Fi, ένα post: εμπιστοσύνη (το SAE του WPA3 σκοτώνει το offline σπάσιμο του handshake, το 802.11w σταματά deauth και evil-twin) και κινητικότητα (802.11k/v/r για roaming μεταξύ AP χωρίς να πέφτει η κλήση). Vendor-neutral, με τα transition-mode και old-client gotchas που δαγκώνουν σε πραγματικά deployments.",
+  "inLanguage": "el",
+  "datePublished": "2026-12-16",
+  "dateModified": "2026-12-16",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/wifi-security-roaming-el.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/wifi-security-roaming.png",
+  "keywords": [
+    "wireless",
+    "wifi",
+    "security"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#wifi-security-roaming"
+  },
+  "timeRequired": "PT13M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Πίσω στο blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><a href="wifi-security-roaming.html" style="font-weight:600;">English</a> &nbsp;·&nbsp; <strong style="color:var(--mid);">Ελληνικά</strong></p>
+
+  <p class="post-meta"><span>Wireless / Security</span> &nbsp;·&nbsp; Deep Dive &nbsp;·&nbsp; Δεκέμβριος 2026</p>
+  <h1 class="post-title">Ασφάλεια Wi-Fi<br>&amp; Roaming</h1>
+  <p class="post-subtitle">WPA3, PMF και Fast Transition — vendor-neutral. Το Wi-Fi κάνει δύο ξεχωριστές ερωτήσεις που η αλφαβητόσουπα διαρκώς μπερδεύει: <em>μπορεί κανείς να εμπιστευτεί αυτή τη σύνδεση</em> (SAE του WPA3, 802.11w) και <em>μπορεί ένα κινητό να μετακινείται μεταξύ access points χωρίς να πέφτει η κλήση</em> (802.11k/v/r). Είναι ορθογώνια, λύνουν διαφορετικές αστοχίες, και το καθένα έχει ένα gotcha που σπάει παλιότερους clients αν το ανάψεις στα τυφλά.</p>
+  <div class="tags">
+    <span class="tag">Wi-Fi</span>
+    <span class="tag">WPA3</span>
+    <span class="tag">SAE</span>
+    <span class="tag">802.11w / PMF</span>
+    <span class="tag">802.11r / FT</span>
+    <span class="tag">Roaming</span>
+    <span class="tag">Ασφάλεια</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: roaming handoff — legacy full re-auth vs 802.11r FT (theme-aware) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 210" role="img" aria-label="Κινούμενο roam μεταξύ δύο access points: ένα legacy handoff χρειάζεται πλήρη re-authentication και κολλάει η κλήση, ενώ το 802.11r Fast Transition μοιράζει το κλειδί εκ των προτέρων και κάνει handoff ομαλά">
+      <style>
+        .wbox{fill:var(--card);stroke-width:1.5;}
+        .wlbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;text-anchor:middle;}
+        .wsub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:9px;text-anchor:middle;}
+        .wline{stroke:var(--accent);stroke-width:1.5;opacity:.25;stroke-dasharray:4 4;}
+        .wcap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .client{fill:var(--gotcha);}
+        @keyframes roam{0%{transform:translate(150px,150px);}6%{transform:translate(150px,150px);}44%{transform:translate(560px,150px);}50%{transform:translate(560px,150px);}56%{transform:translate(560px,150px);}94%{transform:translate(150px,150px);}100%{transform:translate(150px,150px);}}
+        @keyframes legacyCap{0%,48%{opacity:1;}52%,100%{opacity:0;}}
+        @keyframes ftCap{0%,50%{opacity:0;}54%,98%{opacity:1;}100%{opacity:0;}}
+        .d-client{animation:roam 8s ease-in-out infinite;}
+        .c-legacy{animation:legacyCap 8s ease-in-out infinite;}
+        .c-ft{animation:ftCap 8s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .d-client{animation:none;transform:translate(355px,150px);}
+          .c-legacy{animation:none;opacity:1;}
+          .c-ft{animation:none;opacity:0;}
+          .wline{opacity:.5;}
+        }
+      </style>
+      <rect class="wbox" x="80" y="40" width="130" height="46" rx="6" style="stroke:var(--accent);"/>
+      <text class="wlbl" x="145" y="62">AP 1</text>
+      <text class="wsub" x="145" y="78">λόμπι</text>
+      <rect class="wbox" x="510" y="40" width="130" height="46" rx="6" style="stroke:var(--accent);"/>
+      <text class="wlbl" x="575" y="62">AP 2</text>
+      <text class="wsub" x="575" y="78">αίθουσα σύσκεψης</text>
+      <line class="wline" x1="145" y1="90" x2="145" y2="150"/>
+      <line class="wline" x1="575" y1="90" x2="575" y2="150"/>
+      <line class="wline" x1="150" y1="168" x2="600" y2="168"/>
+      <text class="wcap" x="360" y="186">ο client περπατά λόμπι → αίθουσα σύσκεψης</text>
+      <text class="wcap c-legacy" x="360" y="118" style="fill:var(--accent);font-weight:700;">LEGACY: πλήρες 802.1X + 4-way re-auth ≈ 400 ms → πέφτει η κλήση</text>
+      <text class="wcap c-ft" x="360" y="118" style="fill:var(--defender);font-weight:700;">802.11r FT: PMK μοιρασμένο εκ των προτέρων, παράλειψη handshake ≈ 20 ms → ομαλό</text>
+      <g class="d-client">
+        <circle class="client" r="9"/>
+        <text x="0" y="22" style="fill:var(--body);font-family:var(--font-body),sans-serif;font-size:8px;text-anchor:middle;">κινητό</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Thesis -->
+  <div class="thesis-card">
+    <p>Οι συμβουλές για Wi-Fi φτάνουν συνήθως ως ένας σωρός ακρωνυμίων χωρίς σπονδυλική στήλη. Η σπονδυλική στήλη είναι αυτή: ένα ασύρματο δίκτυο πρέπει να απαντήσει σε <strong>δύο άσχετες ερωτήσεις</strong>, και σχεδόν κάθε standard ανήκει καθαρά στη μία ή την άλλη. Η πρώτη είναι η <em>εμπιστοσύνη</em> — μπορεί ένας τρίτος να διαβάσει την κίνησή σου, να σπάσει τον κωδικό σου offline, ή να προσποιηθεί το δίκτυό σου; Αυτό είναι το <strong>WPA3</strong> (συγκεκριμένα το <strong>SAE</strong> handshake του) και το <strong>802.11w</strong> (Protected Management Frames). Η δεύτερη είναι η <em>κινητικότητα</em> — όταν ένα κινητό σε κλήση περπατά από ένα access point στο επόμενο, γίνεται το handoff αρκετά γρήγορα ώστε να μην το προσέξει κανείς; Αυτό είναι τα <strong>802.11k, v και r</strong>.</p>
+    <p>Είναι ορθογώνια γιατί μπορείς να έχεις το ένα χωρίς το άλλο: ένα ατσάλινο δίκτυο WPA3 όπου κάθε roam ρίχνει την κλήση Teams, ή ένα βουτυρένιο roaming fabric που ακόμα τρέχει σπάσιμο WPA2. Αυτό το post παίρνει κάθε άξονα με τη σειρά — τι έκανε λάθος το παλιό, τι πραγματικά αλλάζει το καινούργιο, και το ένα gotcha στο καθένα που μετατρέπει το "πιο ασφαλές / πιο ομαλό" σε "ο μισός όροφος δεν συνδέεται". Είναι σκόπιμα vendor-neutral: οι διακόπτες ζουν σε διαφορετικά μενού σε Cisco, MikroTik, UniFi, Aruba, αλλά τα standards και τα trade-offs είναι πανομοιότυπα. Για το config ανά box, δες τα posts <a href="cisco-wireless-ap-el.html">Cisco Wireless</a> και <a href="mikrotik-capsman-el.html">MikroTik CAPsMAN</a>.</p>
+    <div class="prereqs-label">Προαπαιτούμενα</div>
+    <ul class="prereqs-list">
+      <li>Βασικοί όροι Wi-Fi — SSID, AP, το 4-way handshake, PSK vs Enterprise</li>
+      <li>Για το Enterprise μισό — <a href="cisco-8021x-el.html">802.1X Port Authentication</a> (ίδιο RADIUS, στον αέρα)</li>
+      <li>Γιατί η τμηματοποίηση μετράει ανεξάρτητα από την κρυπτογράφηση — <a href="guest-wifi-isolation-el.html">Γιατί το Wi-Fi Επισκεπτών Χρειάζεται Δικό του Δίκτυο</a></li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">Γιατί το WPA2 Έπρεπε να Πεθάνει</h2>
+  <p class="section-thesis"><em>Το WPA2 έχει δύο μη-διορθώσιμες αδυναμίες, και οι δύο αξιοποιούνται συχνά με εργαλεία που κατεβάζει ο καθένας. Το να τις καταλάβεις είναι όλος ο λόγος που υπάρχει το WPA3 — ό,τι ακολουθεί στις επόμενες δύο ενότητες είναι άμεση απάντηση σε μία από αυτές.</em></p>
+
+  <p><strong>Αδυναμία ένα: ο κωδικός σπάει offline.</strong> Το WPA2-Personal παράγει τα κλειδιά session του από το passphrase κατά τη διάρκεια μιας ανταλλαγής τεσσάρων μηνυμάτων, του <em>4-way handshake</em>. Ο επιτιθέμενος δεν χρειάζεται να είναι συνδεδεμένος — χρειάζεται απλώς να <em>συλλάβει</em> αυτό το handshake από τον αέρα (ή, με την επίθεση PMKID, να αρπάξει ένα μόνο frame από το AP χωρίς κανέναν client). Μετά φεύγει και το τρέχει μέσα από <code>hashcat</code> σε μια GPU, δοκιμάζοντας δισεκατομμύρια υποψήφια passphrases <em>offline</em>, όσο γρήγορα το επιτρέπει το hardware. Ένας αδύναμος ή ανθρωπο-διαλεγμένος κωδικός πέφτει σε λεπτά. Δεν υπάρχει rate-limit, κανένα lockout — τα μαθηματικά γίνονται στο μηχάνημα του επιτιθέμενου.</p>
+
+  <p><strong>Αδυναμία δύο: τα management frames είναι απροστάτευτα.</strong> Τα frames που <em>διαχειρίζονται</em> μια σύνδεση — associate, disassociate, και ειδικά <em>deauthenticate</em> — στέλνονται ξεκάθαρα χωρίς authentication, ακόμα και σε κρυπτογραφημένο δίκτυο. Έτσι ο καθένας μπορεί να πλαστογραφήσει ένα "deauth" frame και να πετάξει οποιονδήποτε client εκτός κατά βούληση. Αυτό δεν είναι απλώς ενόχληση: ένα εξαναγκασμένο deauth κάνει τον client να ξανασυνδεθεί, που είναι ο τρόπος που ο επιτιθέμενος <em>συλλαμβάνει ένα φρέσκο handshake</em> για σπάσιμο, και είναι ο μηχανισμός πίσω από το <strong>evil twin</strong> — σε πετάει από το πραγματικό AP ώστε να κολλήσεις στο πανομοιότυπα ονομασμένο δικό του.</p>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">WPA3-Personal: Το SAE Σκοτώνει το Offline Σπάσιμο</h2>
+  <p class="section-thesis"><em>Το WPA3-Personal αντικαθιστά το σπάσιμο handshake με μια ανταλλαγή κλειδιών με authentication κωδικού. Σύλλαβε όσο θες — δεν υπάρχει offline μάντεμα να γίνει, και μια παλιά σύλληψη δεν αποκρυπτογραφείται ακόμα κι αν ο κωδικός διαρρεύσει αργότερα.</em></p>
+
+  <p>Το WPA3-Personal αλλάζει το handshake PSK με το <strong>SAE</strong> (Simultaneous Authentication of Equals, το πρωτόκολλο "Dragonfly"). Το SAE είναι μια <em>ανταλλαγή κλειδιών με authentication κωδικού</em>: και οι δύο πλευρές αποδεικνύουν ότι ξέρουν τον κωδικό μέσα από μια ανταλλαγή τύπου Diffie-Hellman που <strong>δεν μεταδίδει ποτέ κάτι που ο επιτιθέμενος μπορεί να δοκιμάσει offline</strong>. Κάθε μάντεμα στον κωδικό απαιτεί μια <em>φρέσκια, ζωντανή αλληλεπίδραση με το AP</em> — οπότε το μάντεμα περιορίζεται σε online ταχύτητα, και το AP μπορεί να κάνει rate-limit και lockout. Ένας αδύναμος κωδικός είναι ακόμα κακή ιδέα, αλλά δεν είναι πια καταστροφή που χάνεις μόνο με συλληφθείσα κίνηση.</p>
+
+  <p>Το SAE δίνει επίσης <strong>forward secrecy</strong>: κάθε session διαπραγματεύεται μοναδικά κλειδιά, οπότε το να συλλάβεις τη σημερινή κρυπτογραφημένη κίνηση και να μάθεις τον κωδικό του χρόνου ακόμα δεν την αποκρυπτογραφεί — το αντίθετο του WPA2, όπου το passphrase ξεκλειδώνει κάθε σύλληψη που έγινε ποτέ. Τα σύγχρονα deployments χρησιμοποιούν την παραλλαγή <strong>Hash-to-Element (H2E)</strong> του SAE, που κλείνει τα ζητήματα timing/side-channel (τα αρχικά ευρήματα "Dragonblood") της παλιότερης μεθόδου hunting-and-pecking.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — Το "Transition Mode" του WPA3 Είναι Υποβάθμιση που Περιμένει να Συμβεί</span>
+    <p>Για να υποστηρίξουν παλιούς clients, τα περισσότερα AP προσφέρουν <strong>WPA3-Transition</strong> (γνωστό και ως mixed mode): το ίδιο SSID δέχεται και WPA3/SAE και WPA2/PSK. Το πρόβλημα είναι ότι ο επιτιθέμενος μπορεί απλώς να <em>προσποιηθεί ότι είναι client μόνο-WPA2</em> και να εξαναγκάσει το δίκτυο κάτω στη σπάσιμη διαδρομή — οπότε ένα transition SSID σου δίνει την ασφάλεια του WPA2 με το μάρκετινγκ του WPA3. Για οτιδήποτε ευαίσθητο, τρέξε ένα SSID <strong>μόνο-WPA3</strong> και βάλε τις γνήσια παλιές συσκευές σε ένα ξεχωριστό, τμηματοποιημένο SSID WPA2 που αντιμετωπίζεις ως untrusted (ίδια λογική με την <a href="guest-wifi-isolation-el.html">απομόνωση επισκεπτών</a>). Το transition mode είναι στάδιο μετάβασης, όχι προορισμός.</p>
+  </div>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">PMF / 802.11w — Ο Διακόπτης με τον Μεγαλύτερο Αντίκτυπο</h2>
+  <p class="section-thesis"><em>Τα Protected Management Frames κάνουν authentication στα frames deauth/disassoc που το WPA2 άφησε ορθάνοιχτα. Είναι υποχρεωτικό στο WPA3 και προαιρετικό στο WPA2 — και το να το ανάψεις είναι η μεγαλύτερη βελτίωση ασφάλειας που τα περισσότερα δίκτυα μπορούν να κάνουν σε μία ρύθμιση.</em></p>
+
+  <p>Το <strong>802.11w / Protected Management Frames (PMF)</strong> προστατεύει κρυπτογραφικά τα management frames στα οποία βασιζόταν η αδυναμία ένα — deauth, disassoc και action frames τώρα υπογράφονται, οπότε ένα πλαστό frame "βγες από το δίκτυο" απλώς αγνοείται. Αυτή η μία αλλαγή νικά το <em>deauthentication flood</em>, αφαιρεί τον εύκολο σκανδαλιστή σύλληψης handshake, και κόβει τα πόδια από το πιο κοινό στήσιμο evil-twin. Είναι η ρύθμιση με την υψηλότερη ασφάλεια-ανά-κλικ σε όλο το Wi-Fi.</p>
+
+  <p>Το PMF έχει τρεις καταστάσεις ανά SSID: <strong>disabled</strong>, <strong>capable/optional</strong> (προστάτεψε clients που το υποστηρίζουν, δέξου ακόμα όσους δεν το κάνουν), και <strong>required</strong> (απόρριψε clients που δεν μπορούν να κάνουν PMF). Το WPA3 κάνει το <em>required</em> υποχρεωτικό· σε ένα δίκτυο WPA2 είναι ένα opt-in που πρέπει να βάλεις τουλάχιστον σε <em>capable</em>. Ο λόγος που δεν είναι απλώς "required παντού" είναι το επόμενο gotcha.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — Το "PMF Required" Διώχνει Παλιούς Clients</span>
+    <p>Συσκευές φτιαγμένες πριν περίπου το 2016 — κάποια φτηνά IoT, παλιοί εκτυπωτές, legacy barcode scanners, μερικές ιατρικές συσκευές — δεν έχουν υποστήριξη 802.11w και θα <strong>αποτύχουν σιωπηλά να συνδεθούν</strong> σε ένα SSID <em>PMF-required</em>, χωρίς κανένα χρήσιμο σφάλμα στη συσκευή. Σε ένα φρέσκο SSID μόνο-WPA3 αυτό είναι εντάξει (αυτές οι συσκευές δεν μπορούσαν να κάνουν WPA3 ούτως ή άλλως). Αλλά αν γυρίσεις ένα υπάρχον SSID WPA2 κατευθείαν σε PMF-required, περίμενε ένα κύμα από "ο scanner δεν συνδέεται". Ανέβασέ το ως <em>PMF-capable</em> πρώτα, δες ποιοι clients το διαπραγματεύονται, μετά μετακίνησε τον σύγχρονο στόλο σε ένα SSID required και τους καθυστερημένους σε ένα τμηματοποιημένο legacy.</p>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">WPA3-Enterprise &amp; το Κενό του Evil-Twin</h2>
+  <p class="section-thesis"><em>Το Enterprise mode κάνει authentication χρηστών απέναντι σε RADIUS αντί για κοινό κωδικό — αλλά έχει το δικό του αθόρυβα-παραλειπόμενο βήμα που αφήνει την πόρτα του evil-twin ανοιχτή: την επικύρωση του πιστοποιητικού server.</em></p>
+
+  <p>Το WPA3-Enterprise είναι 802.1X στον αέρα — η ίδια τριάδα supplicant / authenticator / RADIUS με το ενσύρματο <a href="cisco-8021x-el.html">802.1X</a>, οπότε κάθε χρήστης κάνει authentication με τη δική του ταυτότητα (πιστοποιητικό ή username/password) και ένα κλεμμένο laptop χάνει πρόσβαση τη στιγμή που το HR απενεργοποιεί τον λογαριασμό. Υπάρχει επίσης ένα <strong>192-bit mode</strong> για περιβάλλοντα υψηλής διασφάλισης (κυβέρνηση, χρηματοοικονομικά) που καρφώνει μια συνεπή σουίτα ισχυρών cipher από άκρη σε άκρη.</p>
+
+  <p>Η αδυναμία που το Enterprise <em>δεν</em> διορθώνει από default είναι αυτή που ξεχνιέται: στο PEAP/EAP ο client χτίζει ένα TLS tunnel προς τον RADIUS server, και αν ο client <strong>δεν επικυρώσει το πιστοποιητικό του server</strong>, ένα evil twin μπορεί να στήσει ένα ψεύτικο RADIUS, να δεχτεί το tunnel, και να μαζέψει τα εσωτερικά credentials (κλασικό <code>hostapd-wpe</code>). Η διόρθωση είναι από την πλευρά του client: σπρώξε ένα profile που καρφώνει την αναμενόμενη CA και το όνομα server ώστε ο supplicant να αρνείται έναν άγνωστο RADIUS — η ίδια πειθαρχία "επικύρωσε το πιστοποιητικό server" από τα posts για ενσύρματο 802.1X και <a href="cisco-syslog-el.html">syslog-TLS</a>. Το Enterprise χωρίς επικύρωση server είναι μια παγίδα συλλογής credentials που φοράει σήμα ασφάλειας.</p>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">Roaming, Μέρος 1 — Το Πρόβλημα Sticky-Client &amp; το 802.11k/v</h2>
+  <p class="section-thesis"><em>Αλλάζουμε άξονα τελείως: τίποτα εδώ δεν αφορά ασφάλεια. Η ερώτηση είναι γιατί ένα κινητό κολλάει σε ένα μακρινό AP, και πώς δύο ελαφριά standards το βοηθούν να πάρει μια καλύτερη, πιο έγκαιρη απόφαση για το πού να πάει.</em></p>
+
+  <p>Πρώτα, το γεγονός που εκπλήσσει: <strong>ο client αποφασίζει πότε και πού να κάνει roam, όχι το δίκτυο.</strong> Το AP μπορεί να σπρώξει, αλλά το κινητό κατέχει την επιλογή — γι' αυτό ένα laptop θα κολλήσει χαρούμενα στο AP του λόμπι στα -80 dBm, τρία δωμάτια μακριά, αντί να πηδήξει στο δυνατό AP από πάνω. Αυτός είναι ο <strong>sticky client</strong>, και είναι η ρίζα των περισσότερων παραπόνων "το Wi-Fi είναι αργό εδώ πέρα".</p>
+
+  <p>Το <strong>802.11k (Neighbor Reports)</strong> βοηθά τον client να <em>βρει</em> υποψήφιους: αντί να σαρώνει στα τυφλά κάθε κανάλι, ρωτά το τρέχον AP για μια λίστα κοντινών AP στο ίδιο δίκτυο και τα κανάλια τους, ώστε να ξέρει ακριβώς πού να κοιτάξει. Το <strong>802.11v (BSS Transition Management)</strong> επιτρέπει στο δίκτυο να <em>προτείνει</em> μια μετακίνηση: "το AP 3 από πάνω είναι καλύτερη επιλογή, σκέψου να μετακινηθείς". Κανένα δεν εξαναγκάζει τίποτα — μαζί απλώς κάνουν την ίδια την απόφαση του client πιο γρήγορη και πιο ενημερωμένη. Είναι χαμηλού ρίσκου και ευρέως συμβατά· άναψέ τα πρώτα.</p>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">Roaming, Μέρος 2 — 802.11r Fast Transition</h2>
+  <p class="section-thesis"><em>Το να βρεις καλύτερο AP είναι η μισή μάχη· η άλλη μισή είναι να κάνεις handoff χωρίς να ξανατρέξεις όλο το handshake ασφάλειας. Το 802.11r μοιράζει τα κλειδιά εκ των προτέρων ώστε το roam να παραλείπει το ακριβό κομμάτι — και είναι αυτό με το πιο άσχημο gotcha συμβατότητας.</em></p>
+
+  <p>Ακόμα κι όταν ένας client διαλέξει ένα νέο AP, ένα κανονικό roam σημαίνει να ξανακάνεις την association <em>και το handshake ασφάλειας</em> — σε WPA2/3-Enterprise αυτό περιλαμβάνει μια πλήρη ανταλλαγή 802.1X/EAP πίσω στο RADIUS, που μπορεί να πάρει <strong>εκατοντάδες milliseconds</strong>. Για δεδομένα αυτό είναι αόρατο· για μια ζωντανή κλήση VoIP ή βίντεο είναι ένα ακουστό κόψιμο κάθε φορά που διασχίζεις ένα όριο κυψέλης.</p>
+
+  <p>Το <strong>802.11r Fast Transition (FT)</strong> το διορθώνει παράγοντας μια ιεραρχία κλειδιών μία φορά και <em>μοιράζοντας εκ των προτέρων</em> τα κλειδιά ανά AP σε όλο το group των AP, ώστε όταν ο client κάνει roam οι δύο πλευρές ήδη μοιράζονται ένα master key και πηδάνε κατευθείαν σε μια σύντομη ανταλλαγή FT 4 μηνυμάτων — κανένα φρέσκο EAP, κανένα πλήρες 4-way. Ο χρόνος roam πέφτει από ~400 ms σε <strong>κάτω από 50 ms</strong>, κάτω από το κατώφλι που παρατηρεί μια κλήση. Το FT έρχεται σε δύο γεύσεις: <strong>over-the-air</strong> (ο client μιλά απευθείας στο AP-στόχο) και <strong>over-the-DS</strong> (μέσω του τρέχοντος AP μέσω του ενσύρματου distribution system) — οι περισσότεροι controllers διαλέγουν λογικά· η επιλογή σπάνια μετράει εκτός πυκνού roaming υψηλής ταχύτητας.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — Το 802.11r Σπάει Clients που το Μισο-Υποστηρίζουν</span>
+    <p>Το FT είναι το feature roaming που πιο πιθανά προκαλεί μυστηριώδεις αστοχίες σύνδεσης. Κάποιοι παλιότεροι ή οικονομικοί clients — συγκεκριμένα builds Android, παλιοί drivers Intel Wi-Fi, μερικά IoT stacks — διαφημίζουν FT αλλά το υλοποιούν άσχημα, και σε ένα SSID με FT αναμμένο αποτυγχάνουν να συνδεθούν, κολλάνε σε loop στο auth, ή κάνουν roam <em>χειρότερα</em>. Το δοκιμασμένο μοτίβο: βάλε FT σε ένα αφιερωμένο SSID για τις συσκευές που το χρειάζονται (ακουστικά φωνής, roaming tablets) και κράτα ένα απλό non-FT SSID για τον γενικό στόλο, ή άναψε FT μόνο αφού δοκιμάσεις τον πραγματικό σου συνδυασμό clients. Το "άναψε 802.11r παντού" είναι ο τρόπος να παράγεις μια εβδομάδα από tickets διακοπτόμενης αποσύνδεσης χωρίς προφανή αιτία.</p>
+  </div>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Το Roaming Δεν Είναι Μόνο Standards — Ο Σχεδιασμός Κουβαλά τα Μισά</span>
+    <p>Κανένα ποσό k/v/r δεν σώζει κακό RF. Το ομαλό roaming χρειάζεται <strong>επικαλυπτόμενη κάλυψη</strong> (κυψέλες που επικαλύπτονται ~15–20% ώστε να υπάρχει δυνατό επόμενο AP πριν πεθάνει το τρέχον), <strong>λογική ισχύ εκπομπής</strong> (να ανεβάζεις κάθε AP στο μέγιστο δημιουργεί μία γιγάντια sticky κυψέλη χωρίς λόγο για roam), και <strong>συνεπές config SSID/ασφάλειας</strong> σε όλα τα AP ώστε τα κλειδιά FT να ταιριάζουν πραγματικά. Οι διακόπτες band-steering και minimum-RSSI "πέτα τον sticky client" είναι vendor features στρωμένα από πάνω — χρήσιμα, αλλά είναι σπρωξίματα, όχι τα standards. Κάνε το RF layout σωστό και τα k/v/r το γυαλίζουν· κάν' το λάθος και κανένα feature δεν σε σώζει.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">Τι να Ανάψεις Πραγματικά</h2>
+  <p class="section-thesis"><em>Δύο άξονες, μια χούφτα ρυθμίσεις. Να το ρεαλιστικό default για ένα σύγχρονο SMB — ξενοδοχείο, κλινική ή γραφείο — και το trade συμβατότητας πίσω από το καθένα.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Ρύθμιση</th><th>Σύσταση &amp; trade</th></tr></thead>
+    <tbody>
+      <tr><td>SSID μόνο-WPA3</td><td>Για προσωπικό/ευαίσθητα. Σκοτώνει το offline σπάσιμο. Παλιός εξοπλισμός σε ξεχωριστό τμηματοποιημένο SSID.</td></tr>
+      <tr><td>PMF</td><td>Required σε μόνο-WPA3· capable σε κάθε SSID WPA2. Η μεγαλύτερη μεμονωμένη νίκη ασφάλειας.</td></tr>
+      <tr><td>WPA3-Transition</td><td>Στάδιο μετάβασης μόνο — μην το αφήνεις ως μόνιμη κατάσταση ευαίσθητου SSID.</td></tr>
+      <tr><td>Enterprise + καρφωμένο cert server</td><td>Όπου μετρά η ταυτότητα· η επικύρωση cert είναι το μισό που σταματά το evil twin.</td></tr>
+      <tr><td>802.11k + v</td><td>Αναμμένα από default — χαμηλού ρίσκου, ευρέως συμβατά, καλύτερες αποφάσεις roaming.</td></tr>
+      <tr><td>802.11r (FT)</td><td>Αναμμένο σε SSID φωνής/roaming αφού δοκιμαστεί ο συνδυασμός clients· προσεκτικά αλλού.</td></tr>
+      <tr><td>6 GHz (Wi-Fi 6E/7)</td><td>Επιβάλλει WPA3 + PMF — κανένα WPA2 δεν επιτρέπεται στα 6 GHz. Καθαρός εξαναγκασμός.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Η Ειλικρινής μας Άποψη για SMBs της Κρήτης</span>
+    <p>Η σειρά αντικτύπου για ένα μικρό ξενοδοχείο ή κλινική είναι ξεκάθαρη: <strong>άναψε το PMF</strong> (τουλάχιστον capable) — είναι μία ρύθμιση και νικά το καθημερινό deauth/evil-twin. <strong>Μετακίνησε το προσωπικό σε μόνο-WPA3</strong> και μάζεψε τους παλιούς scanners και τα IoT σε ένα τμηματοποιημένο legacy SSID που δεν εμπιστεύεσαι. <strong>Άναψε 802.11k/v παντού</strong> για καλύτερο roaming χωρίς πραγματικό ρίσκο. Κράτα το <strong>802.11r</strong> για εκεί που κάποιος όντως περπατά και μιλά — ένα ξενοδοχείο με προσωπικό σε ακουστικά Wi-Fi — και δοκίμασέ το απέναντι στις πραγματικές συσκευές πρώτα. Και θυμήσου αυτό που κανένα standard δεν διορθώνει: το roaming ζει ή πεθαίνει στο RF design. Πάει μαζί με τα <a href="cisco-wireless-ap-el.html">Cisco Wireless</a>, <a href="mikrotik-capsman-el.html">MikroTik CAPsMAN</a>, και <a href="guest-wifi-isolation-el.html">απομόνωση επισκεπτών</a>.</p>
+  </div>
+
+  <!-- TAKEAWAYS -->
+  <div class="takeaways">
+    <p class="takeaways-title">Συμπεράσματα</p>
+    <ol>
+      <li><strong>Το Wi-Fi απαντά σε δύο ορθογώνιες ερωτήσεις.</strong> Εμπιστοσύνη (WPA3/SAE, 802.11w) και κινητικότητα (802.11k/v/r) είναι ανεξάρτητες — μπορείς να κάνεις λάθος τη μία ενώ η άλλη είναι τέλεια.</li>
+      <li><strong>Το WPA2 πεθαίνει σε δύο αδυναμίες:</strong> το συλληφθέν 4-way handshake (ή PMKID) σπάει offline, και τα απροστάτευτα management frames επιτρέπουν deauth floods και evil twins. Το WPA3 απαντά και στα δύο.</li>
+      <li><strong>Το SAE τελειώνει το offline σπάσιμο.</strong> Κάθε μάντεμα κωδικού χρειάζεται ζωντανή ανταλλαγή με το AP, οπότε περιορίζεται σε online ταχύτητα — συν forward secrecy, ώστε παλιές συλλήψεις να μένουν μη-αναγνώσιμες ακόμα κι αν ο κωδικός διαρρεύσει αργότερα.</li>
+      <li><strong>Το PMF (802.11w) είναι η μεμονωμένη ρύθμιση με τον μεγαλύτερο αντίκτυπο.</strong> Κάνει authentication στα management frames, σκοτώνοντας deauth floods και το εύκολο evil-twin. <em>Capable</em> κατ' ελάχιστο σε WPA2· <em>required</em> σε WPA3.</li>
+      <li><strong>Το transition mode είναι υποβάθμιση.</strong> Ένα mixed WPA3/WPA2 SSID επιτρέπει σε επιτιθέμενο να εξαναγκάσει WPA2· τρέξε μόνο-WPA3 για οτιδήποτε ευαίσθητο και τμηματοποίησε τις παλιές συσκευές.</li>
+      <li><strong>Ο αδύναμος κρίκος του Enterprise είναι η επικύρωση cert server.</strong> Χωρίς αυτή, ένα ψεύτικο RADIUS μαζεύει credentials. Κάρφωσε την CA και το όνομα server από την πλευρά του client.</li>
+      <li><strong>Ο client κατέχει το roam· τα k/v το βοηθούν να αποφασίσει, το r κάνει το handoff γρήγορο.</strong> Το 802.11r ρίχνει τον χρόνο roam από ~400 ms σε κάτω από 50 ms — αλλά είναι το feature που πιο πιθανά σπάει μισο-συμβατούς clients, οπότε περιόρισέ το και δοκίμασε.</li>
+      <li><strong>Κανένα standard δεν διορθώνει κακό RF.</strong> Επικαλυπτόμενες κυψέλες, λογική ισχύς, και συνεπές config σε όλα τα AP είναι αυτά που κάνουν το roaming ομαλό· τα k/v/r μόνο γυαλίζουν έναν υγιή σχεδιασμό.</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Wi-Fi που είναι πραγματικά ασφαλές — και κάνει roam — για ξενοδοχείο ή κλινική στην Κρήτη;</h3>
+    <p>Τα περισσότερα παράπονα "αργό Wi-Fi" και "δεν είναι ασφαλές" οδηγούν σε μια χούφτα ρυθμίσεις και το RF layout πίσω τους. Μετακινώ το προσωπικό σε WPA3 με PMF, τμηματοποιώ τις παλιές συσκευές που δεν μπορούν να ακολουθήσουν, καρφώνω το cert server του Enterprise ώστε ένα evil twin να μη μαζεύει logins, και ρυθμίζω k/v/r απέναντι στον πραγματικό σου συνδυασμό clients — μετά αποδεικνύω ότι το roam κρατά σε ζωντανή κλήση, όχι απλώς σε ένα heatmap survey.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Κλείσε μια Γνωριμία →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← Όλα τα writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

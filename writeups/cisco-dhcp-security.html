@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard — S. Markakis</title>
+<meta name="description" content="The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.">
+<meta property="og:title" content="Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard — S. Markakis">
+<meta property="og:description" content="The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/cisco-dhcp-security-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard",
+  "description": "The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.",
+  "datePublished": "2026-12-16",
+  "dateModified": "2026-12-16",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/cisco-dhcp-security.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png",
+  "keywords": [
+    "cisco",
+    "switching",
+    "security"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#cisco-dhcp-security"
+  },
+  "timeRequired": "PT16M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Back to blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><strong style="color:var(--mid);">English</strong> &nbsp;·&nbsp; <a href="cisco-dhcp-security-el.html" style="font-weight:600;">Ελληνικά</a></p>
+
+  <p class="post-meta"><span>Cisco / IOS</span> &nbsp;·&nbsp; Deep Dive &nbsp;·&nbsp; December 2026</p>
+  <h1 class="post-title">Cisco IOS<br>DHCP Snooping, DAI &amp; IP Source Guard</h1>
+  <p class="post-subtitle">Three access-layer features, one shared idea: a <em>binding table</em> that says which IP, MAC, port and VLAN belong together. DHCP snooping builds it; Dynamic ARP Inspection and IP Source Guard enforce it. Get the trust boundary and the table wrong and you black-hole your own DHCP; get it right and spoofing simply stops working — including the IPv6 half nearly everyone forgets.</p>
+  <div class="tags">
+    <span class="tag">Cisco IOS</span>
+    <span class="tag">DHCP Snooping</span>
+    <span class="tag">DAI</span>
+    <span class="tag">IP Source Guard</span>
+    <span class="tag">IPv6 FHS</span>
+    <span class="tag">Switching</span>
+    <span class="tag">Security</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: traffic validated against the binding table (theme-aware) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 210" role="img" aria-label="Animated binding-table check: a frame whose IP and MAC match the DHCP-snooping binding is forwarded; a spoofed frame is dropped at the table">
+      <style>
+        .bbox{fill:var(--card);stroke-width:1.5;}
+        .blbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;text-anchor:middle;}
+        .bsub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:9px;text-anchor:middle;}
+        .brow{fill:var(--body);font-family:var(--font-mono),monospace;font-size:8.5px;text-anchor:middle;}
+        .bline{stroke:var(--accent);stroke-width:1.5;opacity:.3;}
+        .bcap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .good{fill:var(--defender);}
+        .bad{fill:var(--accent);}
+        @keyframes goodflow{0%{transform:translate(150px,70px);opacity:0;}5%{opacity:1;}42%{transform:translate(560px,70px);opacity:1;}50%{opacity:1;}55%{opacity:0;}100%{opacity:0;}}
+        @keyframes badflow{0%,50%{transform:translate(150px,70px);opacity:0;}55%{opacity:1;}80%{transform:translate(352px,70px);opacity:1;}88%{transform:translate(352px,70px);opacity:1;}92%{opacity:0;}100%{opacity:0;}}
+        @keyframes permitCap{0%,50%{opacity:1;}55%,100%{opacity:0;}}
+        @keyframes dropCap{0%,78%{opacity:0;}84%,96%{opacity:1;}100%{opacity:0;}}
+        @keyframes xmark{0%,80%{opacity:0;}86%,96%{opacity:1;}100%{opacity:0;}}
+        .d-good{animation:goodflow 7s ease-in-out infinite;}
+        .d-bad{animation:badflow 7s ease-in-out infinite;}
+        .c-permit{animation:permitCap 7s ease-in-out infinite;}
+        .c-drop{animation:dropCap 7s ease-in-out infinite;}
+        .x-drop{animation:xmark 7s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .d-good{animation:none;transform:translate(560px,70px);opacity:1;}
+          .d-bad{animation:none;transform:translate(352px,70px);opacity:1;}
+          .c-permit{animation:none;opacity:1;}
+          .c-drop{animation:none;opacity:1;}
+          .x-drop{animation:none;opacity:1;}
+          .bline{opacity:.6;}
+        }
+      </style>
+      <!-- source port -->
+      <rect class="bbox" x="20" y="48" width="120" height="46" rx="6" style="stroke:var(--gotcha);"/>
+      <text class="blbl" x="80" y="70">ACCESS PORT</text>
+      <text class="bsub" x="80" y="86">untrusted · Gi0/5</text>
+      <!-- binding table (the hub) -->
+      <rect class="bbox" x="285" y="34" width="150" height="120" rx="6" style="stroke:var(--accent);"/>
+      <text class="blbl" x="360" y="54">BINDING TABLE</text>
+      <line x1="300" y1="62" x2="420" y2="62" style="stroke:var(--rule);stroke-width:1;"/>
+      <text class="bsub" x="360" y="76" style="font-weight:700;">IP · MAC · PORT · VLAN</text>
+      <text class="brow" x="360" y="96">10.0.10.5</text>
+      <text class="brow" x="360" y="110">aabb.ccdd.eeff</text>
+      <text class="brow" x="360" y="124">Gi0/5 · vlan 10</text>
+      <text class="brow" x="360" y="142" style="fill:var(--accent);">built by DHCP snooping</text>
+      <!-- forwarded -->
+      <rect class="bbox" x="560" y="48" width="130" height="46" rx="6" style="stroke:var(--defender);"/>
+      <text class="blbl" x="625" y="70">FORWARDED</text>
+      <text class="bsub" x="625" y="86">DAI / IPSG pass</text>
+      <!-- links -->
+      <line class="bline" x1="140" y1="71" x2="285" y2="71"/>
+      <line class="bline" x1="435" y1="71" x2="560" y2="71"/>
+      <text class="bcap" x="212" y="40">frame in</text>
+      <!-- captions -->
+      <text class="bcap c-permit" x="500" y="40" style="fill:var(--defender);font-weight:700;">IP+MAC match → PERMIT</text>
+      <text class="bcap c-drop" x="360" y="178" style="fill:var(--accent);font-weight:700;">spoofed IP/MAC — no binding → DROP</text>
+      <!-- packets -->
+      <circle class="good d-good" r="6"/>
+      <circle class="bad d-bad" r="6"/>
+      <text class="x-drop" x="360" y="76" style="fill:var(--accent);font-weight:800;font-size:22px;text-anchor:middle;font-family:var(--font-body),sans-serif;">✕</text>
+    </svg>
+  </div>
+
+  <!-- Thesis -->
+  <div class="thesis-card">
+    <p>The <a href="cisco-switch-security.html">Switch Security post</a> introduced DHCP snooping and Dynamic ARP Inspection as two items on a hardening checklist. This post is the deeper cut: it treats them — plus <strong>IP Source Guard</strong>, which that post skipped — as <em>one system built on one data structure</em>. That structure is the <strong>DHCP snooping binding table</strong>: a per-VLAN record of <em>IP ↔ MAC ↔ port ↔ VLAN ↔ lease</em> learned by watching real DHCP transactions. DHCP snooping is the only feature that <em>writes</em> the table; DAI and IP Source Guard only <em>read</em> it to decide whether a frame is telling the truth about who it is.</p>
+    <p>Once you see it that way, the whole feature set snaps into order. DHCP snooping draws the <strong>trust boundary</strong> (which port may answer DHCP) and populates the table. DAI uses the table to drop forged ARP — the attack behind the <a href="broken-arp-spoof.html">gateway that lied</a>. IP Source Guard uses the same table to drop traffic with a <em>source IP/MAC the port was never leased</em>. And because this is all IPv4, there is a <strong>second, parallel stack for IPv6</strong> — RA Guard, DHCPv6 Guard, IPv6 Source Guard — that a dual-stack network almost always leaves switched off, re-opening every hole you just closed. We'll build all of it in dependency order, and spend as much time on the two ways it bites back (black-holed DHCP, err-disabled ports) as on the config itself.</p>
+    <div class="prereqs-label">Prerequisites</div>
+    <ul class="prereqs-list">
+      <li>Access-layer basics and the overview version of these features — <a href="cisco-switch-security.html">Switch Security</a></li>
+      <li>Why forged ARP works at all — <a href="broken-arp-spoof.html">Broken by Design: The Gateway That Lied</a></li>
+      <li>VLANs and a known DHCP server/relay topology — <a href="cisco-vlans-trunking.html">VLANs &amp; Trunking</a>, <a href="cisco-dhcp-nat.html">DHCP &amp; NAT</a></li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">The Binding Table — The One Idea</h2>
+  <p class="section-thesis"><em>Every feature in this post is a consumer of one table. Understand the table — what a binding is, who writes it, and what a "trusted" port means — and the three features stop being three things to memorise and become one thing with three readers.</em></p>
+
+  <p>A <strong>binding</strong> is the switch's record that a particular IP address legitimately belongs to a particular MAC, on a particular physical port, in a particular VLAN, with a lease that expires. The switch doesn't take anyone's word for it — it <em>learns</em> each binding by watching a real DHCP exchange cross an untrusted port: it sees the <code>DISCOVER</code>/<code>REQUEST</code> go up and the <code>ACK</code> come back, and only then writes the row. No DHCP transaction, no binding (unless you add one by hand).</p>
+
+  <p>The second idea is the <strong>trust boundary</strong>. Every port is <em>untrusted</em> by default once snooping is on. On an untrusted port the switch will forward a client's DHCP <em>requests</em> but <strong>drop any DHCP server <em>replies</em></strong> (OFFER/ACK) — because a reply from a client port means a rogue DHCP server. You mark exactly the ports that legitimately carry server traffic — the uplink toward the real DHCP server or relay — as <code>trust</code>. That single decision is the most consequential one in the whole post: trust too little and you kill real DHCP; trust too much and a rogue server walks in.</p>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 The Mental Model</span>
+    <p>DHCP snooping is the <strong>notary</strong> — it witnesses the lease and writes it down. DAI and IP Source Guard are <strong>inspectors</strong> who carry a copy of the notary's ledger and turn away anyone whose claim isn't in it. If the notary never witnessed the lease (snooping off, or the host uses a static IP), the inspectors have nothing to check against — which is exactly why static hosts need manual entries, covered below.</p>
+  </div>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">DHCP Snooping — Building the Table</h2>
+  <p class="section-thesis"><em>Turn it on per VLAN, trust the one path to the server, rate-limit the rest, and make the table survive a reload. This is the foundation; DAI and IPSG are worthless without it.</em></p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — enable snooping, set the trust boundary, persist the table</span>
+    <pre class="term"><span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping vlan 10,20,30</span>      <span class="cmt"># only the VLANs you mean</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping verify mac-address</span>   <span class="cmt"># CHADDR must equal the frame's src MAC</span>
+
+<span class="cmt"># The ONE path that may carry DHCP server replies → trust it</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>       <span class="cmt"># uplink to server / relay</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ip dhcp snooping trust</span>
+
+<span class="cmt"># Every access port stays untrusted; cap DHCP to stop starvation floods</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip dhcp snooping limit rate 15</span>   <span class="cmt"># pps; burst trips err-disable</span>
+
+<span class="cmt"># Persist the table off-box so a reload doesn't blank it (see gotcha)</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping database flash:/dhcp-snoop.db</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping database write-delay 30</span></pre>
+  </div>
+
+  <p>Three choices in there earn their keep. <code>verify mac-address</code> makes the switch check that the DHCP packet's inner client-hardware-address (<code>CHADDR</code>) matches the Ethernet source MAC — closing a starvation trick where one host forges thousands of fake <code>CHADDR</code>s from a single real MAC to drain the pool. The <code>limit rate</code> turns a DHCP-starvation flood into an err-disabled attacker port instead of an exhausted scope. And the <code>database</code> agent writes the bindings to flash so a reboot doesn't erase the table — the subtle one, below.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha #1 — Option 82 Will Silently Break DHCP</span>
+    <p>By default IOS <em>inserts</em> DHCP relay information (option 82) into requests it snoops — but then sets <code>giaddr</code> to 0, because the access switch isn't the relay. Many DHCP servers (and the IOS relay itself) <strong>drop a packet that has option 82 with a zero <code>giaddr</code></strong> as malformed. Symptom: snooping on, trust correct, and <em>no one gets an address</em>. Fix one of two ways: on a pure access switch that isn't relaying, disable insertion with <code>no ip dhcp snooping information option</code>; or, if an upstream device is the relay and you want option 82 to flow, tell <em>it</em> to accept it with <code>ip dhcp relay information trust-all</code> (or <code>ip dhcp snooping information option allow-untrusted</code> on the boundary). Decide deliberately — this is the number-one "DHCP snooping broke the network" call.</p>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha #2 — The Table Is Volatile</span>
+    <p>The binding table lives in RAM. Reload the switch without the <code>database</code> agent and <strong>every binding is gone</strong> until each client happens to renew — and in the meantime DAI and IP Source Guard, which depend on the table, will <em>drop traffic from perfectly legitimate hosts</em> that are mid-lease and not renewing yet. On a switch full of devices with 8-day leases, that's a floor full of "no network" after a 2 a.m. reboot. The <code>ip dhcp snooping database</code> line writes the table to flash (or a TFTP/FTP URL) and reloads it on boot. Set it the same day you enable snooping, not after the first outage.</p>
+  </div>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">Dynamic ARP Inspection — Table-Checked ARP</h2>
+  <p class="section-thesis"><em>ARP has no authentication, so a host can claim to be the gateway and redirect a subnet. DAI reads each ARP against the binding table and drops the lie — and for the hosts the table doesn't know, you supply an ARP ACL rather than leaving a hole.</em></p>
+
+  <p>The <a href="broken-arp-spoof.html">gateway that lied</a> post showed the attack: one gratuitous ARP saying "the gateway's IP is at <em>my</em> MAC" and the subnet's traffic bends through the attacker. DAI stops it by intercepting ARP on untrusted ports and checking the sender's IP-to-MAC claim against the binding table. Claim matches a binding → forward. No match → drop and log.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — DAI per VLAN, trust the uplink, add validation + static hosts</span>
+    <pre class="term"><span class="pc">SW1(config)#</span> <span class="out">ip arp inspection vlan 10,20,30</span>
+
+<span class="cmt"># Trust must MIRROR snooping trust — or you drop the gateway's own ARP</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ip arp inspection trust</span>
+
+<span class="cmt"># Also sanity-check the L2/L3 addresses inside the ARP payload</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip arp inspection validate src-mac dst-mac ip</span>
+
+<span class="cmt"># A server with a STATIC IP has no DHCP lease → no binding.
+# Give DAI an ARP ACL so it isn't dropped (the static-host trap).</span>
+<span class="pc">SW1(config)#</span> <span class="out">arp access-list STATIC-HOSTS</span>
+<span class="pc">SW1(config-arp-nacl)#</span> <span class="out">permit ip host 10.0.10.2 mac host 0011.2233.4455</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip arp inspection filter STATIC-HOSTS vlan 10</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — DAI Trust, Rate-Limit &amp; Err-Disable</span>
+    <p>Two ways DAI takes the network down by itself. First, <strong>trust must match snooping trust exactly</strong>: forget to trust the uplink and the switch inspects the <em>router's</em> ARP against a table that has no binding for a statically-addressed gateway, and drops it — the default gateway "disappears." Second, DAI <strong>rate-limits ARP on untrusted ports</strong> (default 15 pps, and on some platforms as low as that burst at boot) and <code>err-disable</code>s a port that exceeds it; a host that boots and ARPs hard, or a port with many VMs behind it, flaps down. Raise the limit where you expect bursts (<code>ip arp inspection limit rate 100</code>) and arm recovery: <code>errdisable recovery cause arp-inspection</code> + <code>errdisable recovery interval 300</code>.</p>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">IP Source Guard — The Part Switch Security Skipped</h2>
+  <p class="section-thesis"><em>DHCP snooping secures DHCP; DAI secures ARP. Neither stops a host from simply setting a static IP it was never leased and sending traffic as someone else. IP Source Guard closes that last gap — same binding table, now applied to every forwarded frame.</em></p>
+
+  <p>Picture an attacker who ignores DHCP entirely, statically assigns the finance server's IP, and starts sending. ARP inspection may not even fire (they can answer ARP for their own claimed IP), and DHCP snooping never saw a request to object to. <strong>IP Source Guard (IPSG)</strong> is the inspector for data-plane traffic: it installs a per-port filter, derived from the binding table, that permits frames only when their <em>source</em> IP (and optionally source MAC) matches a binding learned on that port. Spoof a source address you weren't leased, and the frame is dropped at ingress.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — IPSG: source-IP filtering, then IP+MAC, then a static binding</span>
+    <pre class="term"><span class="cmt"># IP-only: source IP must match a binding learned on this port</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip verify source</span>
+
+<span class="cmt"># Stronger: source IP AND source MAC must both match.
+# Requires port-security on the port AND option 82 on snooping.</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">switchport port-security</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip verify source port-security</span>
+
+<span class="cmt"># Static-IP host that IPSG would otherwise block → bind it by hand</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip source binding 0011.2233.4455 vlan 10 10.0.10.2 interface Gi0/5</span>
+
+<span class="pc">SW1#</span> <span class="out">show ip verify source</span>   <span class="cmt"># per-port filter state + bound addr</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — IPSG Costs Hardware, and MAC Mode Has Strings</span>
+    <p>IPSG enforces in the data plane, so each active binding programs a hardware TCAM entry; on access switches the table is finite, and a port with many hosts (or a downstream hub/VM host) can exhaust it — plan it for edge ports with one or few devices, not a trunk. And <code>ip verify source port-security</code> (the IP+MAC variant) only works if DHCP snooping is inserting <strong>option 82</strong> and <strong>port-security is enabled</strong> on the interface; miss either and the MAC half silently doesn't enforce. For most SMB edges, plain <code>ip verify source</code> (IP-only) on top of snooping + DAI is the right 90% — add the MAC variant only where the threat model demands it.</p>
+  </div>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">The IPv6 Parallel — A Whole Second Stack</h2>
+  <p class="section-thesis"><em>Everything above is IPv4. On a dual-stack network, IPv6 runs alongside it with its own trust-less protocols — and if you secured only v4, an attacker just owns the v6 half instead. This is the gap that quietly undoes the whole chapter.</em></p>
+
+  <p>IPv6 doesn't use ARP or (for addressing) DHCP, so none of the IPv4 features touch it. Its equivalents are the <strong>IPv6 First-Hop Security (FHS)</strong> suite, all built on a <strong>device-tracking</strong> binding table (the SISF — "Switch Integrated Security Features" — database, the v6 analogue of the snooping table). The headline threat is the <strong>rogue Router Advertisement</strong>: a single forged RA makes every host on the segment adopt the attacker as default gateway and DNS — the IPv6 twin of rogue DHCP, and it happens <em>by accident</em> constantly (a Windows laptop with Internet Connection Sharing on). RA Guard stops it.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — IPv6 First-Hop Security: device-tracking, RA Guard, DHCPv6 Guard, Source Guard</span>
+    <pre class="term"><span class="cmt"># The v6 binding table — the thing every v6 feature reads</span>
+<span class="pc">SW1(config)#</span> <span class="out">device-tracking policy HOST-TRACK</span>
+<span class="pc">SW1(config-device-tracking)#</span> <span class="out">tracking enable</span>
+
+<span class="cmt"># RA Guard: only a router port may send Router Advertisements</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 nd raguard policy HOST-ONLY</span>
+<span class="pc">SW1(config-nd-raguard)#</span> <span class="out">device-role host</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 nd raguard policy ROUTER-OK</span>
+<span class="pc">SW1(config-nd-raguard)#</span> <span class="out">device-role router</span>
+
+<span class="cmt"># DHCPv6 Guard: only a server/relay port may send DHCPv6 replies</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 dhcp guard policy CLIENT-ONLY</span>
+<span class="pc">SW1(config-dhcp-guard)#</span> <span class="out">device-role client</span>
+
+<span class="cmt"># Apply: access ports = host/client, uplink = router/server</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">device-tracking attach-policy HOST-TRACK</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 nd raguard attach-policy HOST-ONLY</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 dhcp guard attach-policy CLIENT-ONLY</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 source-guard attach-policy</span>   <span class="cmt"># v6 IPSG: match device-tracking</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ipv6 nd raguard attach-policy ROUTER-OK</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — RA Guard on the Wrong Port, and Sleepy IoT</span>
+    <p>Two IPv6-specific traps. Attach the <code>host</code> RA Guard policy to the <em>uplink</em> by mistake and you drop the real router's RAs — SLAAC stops, and the whole segment loses IPv6 default routing. The router-facing port must carry the <code>device-role router</code> policy. Second, <strong>device-tracking probes</strong> quiet hosts with Neighbour Solicitations to keep bindings fresh; aggressive defaults can knock battery-sleeping IoT off the v6 table (and then IPv6 Source Guard drops them). Tune the policy's <code>tracking</code> timers or exempt those ports. The failure mode mirrors IPv4's volatile table — a binding the switch forgot is a host the inspector turns away.</p>
+  </div>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">Verify &amp; Troubleshoot <span class="safe-badge">Safe to Run</span></h2>
+  <p class="section-thesis"><em>When something's dropped, the question is always the same: is there a binding, and does the frame match it? These read the tables and the per-feature counters without changing anything.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Command</th><th>Shows</th></tr></thead>
+    <tbody>
+      <tr><td>show ip dhcp snooping</td><td>Which VLANs are snooped, which ports are trusted, option-82 state.</td></tr>
+      <tr><td>show ip dhcp snooping binding</td><td>The IPv4 binding table — every learned IP·MAC·port·VLAN·lease. The source of truth.</td></tr>
+      <tr><td>show ip arp inspection</td><td>DAI status per VLAN and forwarded/dropped ARP counts.</td></tr>
+      <tr><td>show ip arp inspection interfaces</td><td>Per-port trust state and rate limits — find the untrusted uplink.</td></tr>
+      <tr><td>show ip verify source</td><td>IPSG per-port filters and the bound address/MAC each permits.</td></tr>
+      <tr><td>show ipv6 neighbor binding</td><td>The IPv6 (SISF) device-tracking table — the v6 source of truth.</td></tr>
+      <tr><td>show ipv6 nd raguard policy HOST-ONLY</td><td>RA Guard policy and where it's attached — catch a mis-applied role.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — "It's Dropping Legit Traffic" Is Almost Always the Table</span>
+    <p>When a feature drops something it shouldn't, resist tweaking the feature and go straight to its table. If <code>show ip dhcp snooping binding</code> has <em>no row</em> for the complaining host, then DAI and IPSG are <em>correct</em> to drop it — the real problem is upstream: a static host with no ARP ACL / source binding, a reload that wiped a non-persisted table, or a client mid-lease after you enabled snooping (it was leased <em>before</em> snooping existed, so there's no binding until it renews — bounce the port or shorten the lease during rollout). Fix the table, not the inspector.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">Order of Operations &amp; Realism</h2>
+  <p class="section-thesis"><em>These features have a hard dependency order and a few places where turning one on without another is worse than nothing. Here's the sequence, and where it's worth the effort for an SMB.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Step</th><th>Why this order</th></tr></thead>
+    <tbody>
+      <tr><td>1. DHCP snooping + trust uplink + DB agent</td><td>Nothing else works until the table exists and survives reload.</td></tr>
+      <tr><td>2. DAI (mirror trust) + ARP ACLs for static hosts</td><td>Reads the table; needs the same trust boundary and static exceptions.</td></tr>
+      <tr><td>3. IP Source Guard on edge ports</td><td>Reads the table; add last, where TCAM and one-host-per-port allow.</td></tr>
+      <tr><td>4. IPv6 FHS (RA Guard first)</td><td>Dual-stack means v4 hardening alone just moves the attack to v6.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Our Honest Take for Cretan SMBs</span>
+    <p>For a hotel, clinic, or office, the high-value, low-risk pair is <strong>DHCP snooping + DAI</strong>: together they kill rogue DHCP servers and ARP man-in-the-middle, which are the realistic LAN threats, and the only real cost is remembering the trust boundary and the database agent. <strong>IP Source Guard</strong> is worth it on sensitive edge ports (a finance or EHR workstation) but not blanket-on across a floor of hot-desks and VM hosts, where TCAM and churn make it brittle. <strong>RA Guard</strong> is nearly free and stops the single most common IPv6 accident (a laptop handing out rogue RAs) — turn it on the moment there's any IPv6 on the wire, even if you think there isn't. The failure you're buying insurance against is quiet: no alarm, just traffic bending through someone it shouldn't. Pairs with <a href="cisco-8021x.html">802.1X</a> (who may plug in) and <a href="cisco-switch-security.html">Switch Security</a> (the checklist this post went deep on).</p>
+  </div>
+
+  <!-- TAKEAWAYS -->
+  <div class="takeaways">
+    <p class="takeaways-title">Takeaways</p>
+    <ol>
+      <li><strong>One table, three readers.</strong> DHCP snooping <em>writes</em> the IP·MAC·port·VLAN binding table; DAI and IP Source Guard only <em>read</em> it. Every "why did it drop that?" is a question about the table.</li>
+      <li><strong>The trust boundary is the whole game.</strong> Trust only the port toward the real DHCP server/relay. Trust too little → black-holed DHCP; too much → a rogue server walks in. DAI trust must mirror snooping trust exactly.</li>
+      <li><strong>Option 82 and the volatile table are the two silent killers.</strong> A zero-<code>giaddr</code> option-82 insert breaks DHCP server-side; a non-persisted table wipes on reload and strands mid-lease hosts. Fix both the day you enable snooping.</li>
+      <li><strong>IP Source Guard closes the static-spoof gap</strong> that snooping and DAI leave open — at a hardware (TCAM) cost, so scope it to one-host edge ports, not trunks.</li>
+      <li><strong>Static hosts need manual bindings.</strong> No DHCP lease means no binding; give DAI an ARP ACL and IPSG an <code>ip source binding</code>, or they correctly drop your servers.</li>
+      <li><strong>IPv6 is a second, parallel stack.</strong> RA Guard, DHCPv6 Guard, and IPv6 Source Guard ride a device-tracking table. Secure only IPv4 on a dual-stack LAN and the attacker simply uses v6 — a rogue RA owns the segment the same way rogue DHCP does.</li>
+      <li><strong>When it drops legit traffic, fix the table, not the feature.</strong> No binding = correct drop; the bug is upstream (missing exception, wiped table, pre-snooping lease).</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Locking down the access layer for a business in Crete?</h3>
+    <p>DHCP snooping, DAI, and IP Source Guard are high-value and easy to get subtly wrong — a missed trust port or a volatile table turns a hardening pass into an outage. I deploy them in dependency order with the trust boundary and static-host exceptions mapped first, add the IPv6 half that dual-stack networks forget, and leave you a verification runbook rather than a config you can't audit.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Book a Discovery Call →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← All writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

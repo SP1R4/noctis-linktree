@@ -1,5 +1,36 @@
 [
   {
+    "slug": "cisco-dhcp-security",
+    "title": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard",
+    "description": "The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.",
+    "date": "2026-12-16",
+    "tags": [
+      "cisco",
+      "switching",
+      "security"
+    ],
+    "html": "writeups/cisco-dhcp-security.html",
+    "reading_time": 16,
+    "title_el": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard — Ο Πίνακας Bindings της L2",
+    "description_el": "Ο πίνακας bindings της L2 και τα τρία features που ζουν πάνω του — το DHCP snooping τον χτίζει, το Dynamic ARP Inspection και το IP Source Guard τον επιβάλλουν — μαζί με όλο το IPv6 παράλληλο stack (RA Guard, DHCPv6 Guard, IPv6 Source Guard) που ένα dual-stack δίκτυο αφήνει ορθάνοιχτο.",
+    "html_el": "writeups/cisco-dhcp-security-el.html"
+  },
+  {
+    "slug": "wifi-security-roaming",
+    "title": "Wi-Fi Security & Roaming: WPA3, PMF and Fast Transition",
+    "description": "Two orthogonal Wi-Fi problems, one post: trust (WPA3's SAE kills the offline handshake crack, 802.11w stops deauth and evil-twin) and mobility (802.11k/v/r let clients roam between APs without the call dropping). Vendor-neutral, with the transition-mode and old-client gotchas that bite real deployments.",
+    "date": "2026-12-16",
+    "tags": [
+      "wireless",
+      "security"
+    ],
+    "html": "writeups/wifi-security-roaming.html",
+    "reading_time": 13,
+    "title_el": "Ασφάλεια & Roaming Wi-Fi: WPA3, PMF και Fast Transition",
+    "description_el": "Δύο ορθογώνια προβλήματα Wi-Fi, ένα post: εμπιστοσύνη (το SAE του WPA3 σκοτώνει το offline σπάσιμο του handshake, το 802.11w σταματά deauth και evil-twin) και κινητικότητα (802.11k/v/r για roaming μεταξύ AP χωρίς να πέφτει η κλήση). Vendor-neutral, με τα transition-mode και old-client gotchas που δαγκώνουν σε πραγματικά deployments.",
+    "html_el": "writeups/wifi-security-roaming-el.html"
+  },
+  {
     "slug": "htb-doubletake",
     "title": "HTB: DoubleTake",
     "description": "An Easy Linux box that chains two fresh 2026 CVEs: SSHole (CVE-2026-123158) logs you in as a locked account because musl's crypt() and the shadow placeholder are both '*', and CVE-2026-41567 makes the host-root Docker daemon run a planted xz decompressor from an uploaded tar — chroot /proc/1/root for root.",

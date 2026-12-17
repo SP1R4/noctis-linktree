@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard — S. Markakis</title>
+<meta name="description" content="Ο πίνακας bindings της L2 και τα τρία features που ζουν πάνω του — το DHCP snooping τον χτίζει, το Dynamic ARP Inspection και το IP Source Guard τον επιβάλλουν — μαζί με όλο το IPv6 παράλληλο stack (RA Guard, DHCPv6 Guard, IPv6 Source Guard) που ένα dual-stack δίκτυο αφήνει ορθάνοιχτο.">
+<meta property="og:title" content="Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard — S. Markakis">
+<meta property="og:description" content="Ο πίνακας bindings της L2 και τα τρία features που ζουν πάνω του — DHCP snooping χτίζει, DAI και IP Source Guard επιβάλλουν — μαζί με το IPv6 stack που ένα dual-stack δίκτυο ξεχνά.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/cisco-dhcp-security-el.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/cisco-dhcp-security-el.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/cisco-dhcp-security-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/cisco-dhcp-security.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard",
+  "description": "Ο πίνακας bindings της L2 και τα τρία features που ζουν πάνω του — το DHCP snooping τον χτίζει, το Dynamic ARP Inspection και το IP Source Guard τον επιβάλλουν — μαζί με όλο το IPv6 παράλληλο stack (RA Guard, DHCPv6 Guard, IPv6 Source Guard) που ένα dual-stack δίκτυο αφήνει ορθάνοιχτο.",
+  "inLanguage": "el",
+  "datePublished": "2026-12-16",
+  "dateModified": "2026-12-16",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/cisco-dhcp-security-el.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/cisco-dhcp-security.png",
+  "keywords": [
+    "cisco",
+    "switching",
+    "security"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#cisco-dhcp-security"
+  },
+  "timeRequired": "PT16M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Πίσω στο blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><a href="cisco-dhcp-security.html" style="font-weight:600;">English</a> &nbsp;·&nbsp; <strong style="color:var(--mid);">Ελληνικά</strong></p>
+
+  <p class="post-meta"><span>Cisco / IOS</span> &nbsp;·&nbsp; Deep Dive &nbsp;·&nbsp; Δεκέμβριος 2026</p>
+  <h1 class="post-title">Cisco IOS<br>DHCP Snooping, DAI &amp; IP Source Guard</h1>
+  <p class="post-subtitle">Τρία features στην άκρη του δικτύου, μία κοινή ιδέα: ένας <em>πίνακας bindings</em> που λέει ποιο IP, MAC, port και VLAN πάνε μαζί. Το DHCP snooping τον χτίζει· το Dynamic ARP Inspection και το IP Source Guard τον επιβάλλουν. Κάνε λάθος το trust boundary και τον πίνακα και μπλοκάρεις το ίδιο σου το DHCP· κάνε τα σωστά και το spoofing απλά σταματά να δουλεύει — μαζί με το IPv6 μισό που σχεδόν όλοι ξεχνούν.</p>
+  <div class="tags">
+    <span class="tag">Cisco IOS</span>
+    <span class="tag">DHCP Snooping</span>
+    <span class="tag">DAI</span>
+    <span class="tag">IP Source Guard</span>
+    <span class="tag">IPv6 FHS</span>
+    <span class="tag">Switching</span>
+    <span class="tag">Ασφάλεια</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: traffic validated against the binding table (theme-aware) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 210" role="img" aria-label="Κινούμενος έλεγχος πίνακα bindings: ένα frame με IP και MAC που ταιριάζουν στο binding προωθείται, ένα πλαστό frame πέφτει στον πίνακα">
+      <style>
+        .bbox{fill:var(--card);stroke-width:1.5;}
+        .blbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;text-anchor:middle;}
+        .bsub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:9px;text-anchor:middle;}
+        .brow{fill:var(--body);font-family:var(--font-mono),monospace;font-size:8.5px;text-anchor:middle;}
+        .bline{stroke:var(--accent);stroke-width:1.5;opacity:.3;}
+        .bcap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .good{fill:var(--defender);}
+        .bad{fill:var(--accent);}
+        @keyframes goodflow{0%{transform:translate(150px,70px);opacity:0;}5%{opacity:1;}42%{transform:translate(560px,70px);opacity:1;}50%{opacity:1;}55%{opacity:0;}100%{opacity:0;}}
+        @keyframes badflow{0%,50%{transform:translate(150px,70px);opacity:0;}55%{opacity:1;}80%{transform:translate(352px,70px);opacity:1;}88%{transform:translate(352px,70px);opacity:1;}92%{opacity:0;}100%{opacity:0;}}
+        @keyframes permitCap{0%,50%{opacity:1;}55%,100%{opacity:0;}}
+        @keyframes dropCap{0%,78%{opacity:0;}84%,96%{opacity:1;}100%{opacity:0;}}
+        @keyframes xmark{0%,80%{opacity:0;}86%,96%{opacity:1;}100%{opacity:0;}}
+        .d-good{animation:goodflow 7s ease-in-out infinite;}
+        .d-bad{animation:badflow 7s ease-in-out infinite;}
+        .c-permit{animation:permitCap 7s ease-in-out infinite;}
+        .c-drop{animation:dropCap 7s ease-in-out infinite;}
+        .x-drop{animation:xmark 7s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .d-good{animation:none;transform:translate(560px,70px);opacity:1;}
+          .d-bad{animation:none;transform:translate(352px,70px);opacity:1;}
+          .c-permit{animation:none;opacity:1;}
+          .c-drop{animation:none;opacity:1;}
+          .x-drop{animation:none;opacity:1;}
+          .bline{opacity:.6;}
+        }
+      </style>
+      <rect class="bbox" x="20" y="48" width="120" height="46" rx="6" style="stroke:var(--gotcha);"/>
+      <text class="blbl" x="80" y="70">ACCESS PORT</text>
+      <text class="bsub" x="80" y="86">untrusted · Gi0/5</text>
+      <rect class="bbox" x="285" y="34" width="150" height="120" rx="6" style="stroke:var(--accent);"/>
+      <text class="blbl" x="360" y="54">BINDING TABLE</text>
+      <line x1="300" y1="62" x2="420" y2="62" style="stroke:var(--rule);stroke-width:1;"/>
+      <text class="bsub" x="360" y="76" style="font-weight:700;">IP · MAC · PORT · VLAN</text>
+      <text class="brow" x="360" y="96">10.0.10.5</text>
+      <text class="brow" x="360" y="110">aabb.ccdd.eeff</text>
+      <text class="brow" x="360" y="124">Gi0/5 · vlan 10</text>
+      <text class="brow" x="360" y="142" style="fill:var(--accent);">χτίζεται από DHCP snooping</text>
+      <rect class="bbox" x="560" y="48" width="130" height="46" rx="6" style="stroke:var(--defender);"/>
+      <text class="blbl" x="625" y="70">ΠΡΟΩΘΗΣΗ</text>
+      <text class="bsub" x="625" y="86">DAI / IPSG pass</text>
+      <line class="bline" x1="140" y1="71" x2="285" y2="71"/>
+      <line class="bline" x1="435" y1="71" x2="560" y2="71"/>
+      <text class="bcap" x="212" y="40">frame in</text>
+      <text class="bcap c-permit" x="500" y="40" style="fill:var(--defender);font-weight:700;">IP+MAC ταιριάζουν → PERMIT</text>
+      <text class="bcap c-drop" x="360" y="178" style="fill:var(--accent);font-weight:700;">πλαστό IP/MAC — χωρίς binding → DROP</text>
+      <circle class="good d-good" r="6"/>
+      <circle class="bad d-bad" r="6"/>
+      <text class="x-drop" x="360" y="76" style="fill:var(--accent);font-weight:800;font-size:22px;text-anchor:middle;font-family:var(--font-body),sans-serif;">✕</text>
+    </svg>
+  </div>
+
+  <!-- Thesis -->
+  <div class="thesis-card">
+    <p>Το <a href="cisco-switch-security-el.html">post για το Switch Security</a> παρουσίασε το DHCP snooping και το Dynamic ARP Inspection ως δύο σημεία σε μια λίστα θωράκισης. Αυτό το post είναι η βαθύτερη ματιά: τα αντιμετωπίζει — μαζί με το <strong>IP Source Guard</strong>, που εκείνο το post παρέλειψε — ως <em>ένα σύστημα χτισμένο πάνω σε μία δομή δεδομένων</em>. Αυτή η δομή είναι ο <strong>πίνακας bindings του DHCP snooping</strong>: μια καταγραφή ανά VLAN του <em>IP ↔ MAC ↔ port ↔ VLAN ↔ lease</em> που μαθαίνεται παρακολουθώντας πραγματικά DHCP transactions. Το DHCP snooping είναι το μόνο feature που <em>γράφει</em> τον πίνακα· το DAI και το IP Source Guard μόνο τον <em>διαβάζουν</em> για να κρίνουν αν ένα frame λέει την αλήθεια για το ποιος είναι.</p>
+    <p>Μόλις το δεις έτσι, όλο το σετ features μπαίνει σε σειρά. Το DHCP snooping χαράζει το <strong>trust boundary</strong> (ποια θύρα επιτρέπεται να απαντά σε DHCP) και γεμίζει τον πίνακα. Το DAI χρησιμοποιεί τον πίνακα για να ρίχνει πλαστά ARP — την επίθεση πίσω από την <a href="broken-arp-spoof.html">πύλη που είπε ψέματα</a>. Το IP Source Guard χρησιμοποιεί τον ίδιο πίνακα για να ρίχνει κίνηση με <em>source IP/MAC που η θύρα δεν πήρε ποτέ ως lease</em>. Κι επειδή όλα αυτά είναι IPv4, υπάρχει ένα <strong>δεύτερο, παράλληλο stack για IPv6</strong> — RA Guard, DHCPv6 Guard, IPv6 Source Guard — που ένα dual-stack δίκτυο σχεδόν πάντα αφήνει κλειστό, ξανανοίγοντας κάθε τρύπα που μόλις έκλεισες. Θα τα χτίσουμε όλα με τη σωστή σειρά εξαρτήσεων, και θα αφιερώσουμε τόσο χρόνο στους δύο τρόπους που αντεπιτίθεται (μπλοκαρισμένο DHCP, err-disabled θύρες) όσο και στο ίδιο το config.</p>
+    <div class="prereqs-label">Προαπαιτούμενα</div>
+    <ul class="prereqs-list">
+      <li>Βασικά της άκρης και η overview εκδοχή αυτών των features — <a href="cisco-switch-security-el.html">Switch Security</a></li>
+      <li>Γιατί δουλεύει καθόλου το πλαστό ARP — <a href="broken-arp-spoof.html">Broken by Design: Η Πύλη που Είπε Ψέματα</a></li>
+      <li>VLANs και μια γνωστή τοπολογία DHCP server/relay — <a href="cisco-vlans-trunking-el.html">VLANs &amp; Trunking</a>, <a href="cisco-dhcp-nat-el.html">DHCP &amp; NAT</a></li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">Ο Πίνακας Bindings — Η Μία Ιδέα</h2>
+  <p class="section-thesis"><em>Κάθε feature σε αυτό το post είναι καταναλωτής ενός πίνακα. Κατάλαβε τον πίνακα — τι είναι ένα binding, ποιος τον γράφει, και τι σημαίνει "trusted" θύρα — και τα τρία features παύουν να είναι τρία πράγματα να αποστηθίσεις και γίνονται ένα πράγμα με τρεις αναγνώστες.</em></p>
+
+  <p>Ένα <strong>binding</strong> είναι η καταγραφή του switch ότι μια συγκεκριμένη IP ανήκει νόμιμα σε ένα συγκεκριμένο MAC, σε μια συγκεκριμένη φυσική θύρα, σε ένα συγκεκριμένο VLAN, με ένα lease που λήγει. Το switch δεν το δέχεται στα λόγια κανενός — το <em>μαθαίνει</em> παρακολουθώντας ένα πραγματικό DHCP exchange να περνά από μια untrusted θύρα: βλέπει το <code>DISCOVER</code>/<code>REQUEST</code> να ανεβαίνει και το <code>ACK</code> να γυρίζει, και μόνο τότε γράφει τη γραμμή. Χωρίς DHCP transaction, κανένα binding (εκτός αν προσθέσεις ένα με το χέρι).</p>
+
+  <p>Η δεύτερη ιδέα είναι το <strong>trust boundary</strong>. Κάθε θύρα είναι <em>untrusted</em> από default μόλις ανάψει το snooping. Σε μια untrusted θύρα το switch θα προωθεί τα DHCP <em>αιτήματα</em> του client αλλά θα <strong>ρίχνει κάθε DHCP server <em>απάντηση</em></strong> (OFFER/ACK) — γιατί μια απάντηση από θύρα client σημαίνει rogue DHCP server. Μαρκάρεις ακριβώς τις θύρες που νόμιμα μεταφέρουν κίνηση server — το uplink προς τον πραγματικό DHCP server ή relay — ως <code>trust</code>. Αυτή η μία απόφαση είναι η πιο καθοριστική σε όλο το post: εμπιστέψου λίγα και σκοτώνεις το πραγματικό DHCP· εμπιστέψου πολλά και μπαίνει μέσα ένας rogue server.</p>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Το Νοητικό Μοντέλο</span>
+    <p>Το DHCP snooping είναι ο <strong>συμβολαιογράφος</strong> — είναι μάρτυρας του lease και το καταγράφει. Το DAI και το IP Source Guard είναι <strong>ελεγκτές</strong> που κρατούν αντίγραφο του μητρώου του συμβολαιογράφου και διώχνουν όποιον η δήλωσή του δεν είναι μέσα σε αυτό. Αν ο συμβολαιογράφος δεν ήταν ποτέ μάρτυρας του lease (snooping κλειστό, ή ο host έχει στατικό IP), οι ελεγκτές δεν έχουν κάτι να ελέγξουν — γι' αυτό ακριβώς οι στατικοί hosts χρειάζονται χειροκίνητες εγγραφές, που καλύπτονται παρακάτω.</p>
+  </div>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">DHCP Snooping — Χτίζοντας τον Πίνακα</h2>
+  <p class="section-thesis"><em>Άναψέ το ανά VLAN, εμπιστέψου τη μία διαδρομή προς τον server, βάλε rate-limit στις υπόλοιπες, και κάνε τον πίνακα να επιβιώνει ενός reload. Αυτό είναι το θεμέλιο· το DAI και το IPSG είναι άχρηστα χωρίς αυτό.</em></p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — άναψε snooping, όρισε το trust boundary, κάνε persist τον πίνακα</span>
+    <pre class="term"><span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping vlan 10,20,30</span>      <span class="cmt"># μόνο τα VLAN που εννοείς</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping verify mac-address</span>   <span class="cmt"># το CHADDR πρέπει να ισούται με το src MAC του frame</span>
+
+<span class="cmt"># Η ΜΙΑ διαδρομή που επιτρέπεται να μεταφέρει DHCP απαντήσεις server → εμπιστέψου τη</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>       <span class="cmt"># uplink προς server / relay</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ip dhcp snooping trust</span>
+
+<span class="cmt"># Κάθε access θύρα μένει untrusted· βάλε όριο στο DHCP για να σταματάς starvation floods</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip dhcp snooping limit rate 15</span>   <span class="cmt"># pps· το burst σκάει σε err-disable</span>
+
+<span class="cmt"># Κάνε persist τον πίνακα εκτός box ώστε ένα reload να μην τον μηδενίσει (δες gotcha)</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping database flash:/dhcp-snoop.db</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip dhcp snooping database write-delay 30</span></pre>
+  </div>
+
+  <p>Τρεις επιλογές εκεί μέσα αξίζουν τον κόπο. Το <code>verify mac-address</code> κάνει το switch να ελέγχει ότι το εσωτερικό client-hardware-address του DHCP πακέτου (<code>CHADDR</code>) ταιριάζει με το Ethernet source MAC — κλείνοντας ένα κόλπο starvation όπου ένας host πλαστογραφεί χιλιάδες ψεύτικα <code>CHADDR</code> από ένα μόνο πραγματικό MAC για να στραγγίξει το pool. Το <code>limit rate</code> μετατρέπει ένα DHCP-starvation flood σε μια err-disabled θύρα επιτιθέμενου αντί για εξαντλημένο scope. Και ο <code>database</code> agent γράφει τα bindings στο flash ώστε ένα reboot να μην σβήνει τον πίνακα — το λεπτό σημείο, παρακάτω.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα #1 — Το Option 82 Θα Σπάσει Σιωπηλά το DHCP</span>
+    <p>Από default το IOS <em>εισάγει</em> DHCP relay information (option 82) στα αιτήματα που κάνει snoop — αλλά μετά βάζει το <code>giaddr</code> σε 0, γιατί το access switch δεν είναι το relay. Πολλοί DHCP servers (και το ίδιο το IOS relay) <strong>ρίχνουν ένα πακέτο που έχει option 82 με μηδενικό <code>giaddr</code></strong> ως κακοσχηματισμένο. Σύμπτωμα: snooping αναμμένο, trust σωστό, και <em>κανείς δεν παίρνει διεύθυνση</em>. Διόρθωσε με δύο τρόπους: σε ένα καθαρό access switch που δεν κάνει relay, απενεργοποίησε την εισαγωγή με <code>no ip dhcp snooping information option</code>· ή, αν μια upstream συσκευή είναι το relay και θες το option 82 να ρέει, πες <em>της</em> να το δεχτεί με <code>ip dhcp relay information trust-all</code> (ή <code>ip dhcp snooping information option allow-untrusted</code> στο boundary). Αποφάσισε συνειδητά — αυτό είναι το νούμερο ένα τηλεφώνημα "το DHCP snooping χάλασε το δίκτυο".</p>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα #2 — Ο Πίνακας Είναι Πτητικός</span>
+    <p>Ο πίνακας bindings ζει στη RAM. Κάνε reload το switch χωρίς τον <code>database</code> agent και <strong>κάθε binding χάνεται</strong> μέχρι κάθε client να τύχει να κάνει renew — και στο μεταξύ το DAI και το IP Source Guard, που εξαρτώνται από τον πίνακα, θα <em>ρίχνουν κίνηση από απολύτως νόμιμους hosts</em> που είναι μέσα στο lease τους και δεν κάνουν renew ακόμα. Σε ένα switch γεμάτο συσκευές με lease 8 ημερών, αυτό είναι ένας ολόκληρος όροφος με "χωρίς δίκτυο" μετά από ένα reboot στις 2 τα ξημερώματα. Η γραμμή <code>ip dhcp snooping database</code> γράφει τον πίνακα στο flash (ή σε ένα TFTP/FTP URL) και τον ξαναφορτώνει στο boot. Βάλ' την την ίδια μέρα που ανάβεις το snooping, όχι μετά το πρώτο outage.</p>
+  </div>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">Dynamic ARP Inspection — ARP Ελεγμένο με τον Πίνακα</h2>
+  <p class="section-thesis"><em>Το ARP δεν έχει authentication, οπότε ένας host μπορεί να ισχυριστεί ότι είναι η πύλη και να εκτρέψει ένα subnet. Το DAI διαβάζει κάθε ARP απέναντι στον πίνακα bindings και ρίχνει το ψέμα — και για τους hosts που ο πίνακας δεν γνωρίζει, δίνεις ένα ARP ACL αντί να αφήνεις τρύπα.</em></p>
+
+  <p>Το post <a href="broken-arp-spoof.html">η πύλη που είπε ψέματα</a> έδειξε την επίθεση: ένα gratuitous ARP που λέει "το IP της πύλης είναι στο <em>δικό μου</em> MAC" και η κίνηση του subnet λυγίζει μέσα από τον επιτιθέμενο. Το DAI το σταματά υποκλέπτοντας το ARP σε untrusted θύρες και ελέγχοντας τον ισχυρισμό IP-προς-MAC του αποστολέα απέναντι στον πίνακα bindings. Ο ισχυρισμός ταιριάζει σε binding → προώθηση. Δεν ταιριάζει → drop και log.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — DAI ανά VLAN, εμπιστέψου το uplink, πρόσθεσε validation + στατικούς hosts</span>
+    <pre class="term"><span class="pc">SW1(config)#</span> <span class="out">ip arp inspection vlan 10,20,30</span>
+
+<span class="cmt"># Το trust πρέπει να ΚΑΘΡΕΦΤΙΖΕΙ το snooping trust — αλλιώς ρίχνεις το ίδιο το ARP της πύλης</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ip arp inspection trust</span>
+
+<span class="cmt"># Έλεγξε επίσης τις L2/L3 διευθύνσεις μέσα στο ARP payload</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip arp inspection validate src-mac dst-mac ip</span>
+
+<span class="cmt"># Ένας server με ΣΤΑΤΙΚΟ IP δεν έχει DHCP lease → κανένα binding.
+# Δώσε στο DAI ένα ARP ACL ώστε να μην πέφτει (η παγίδα του στατικού host).</span>
+<span class="pc">SW1(config)#</span> <span class="out">arp access-list STATIC-HOSTS</span>
+<span class="pc">SW1(config-arp-nacl)#</span> <span class="out">permit ip host 10.0.10.2 mac host 0011.2233.4455</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip arp inspection filter STATIC-HOSTS vlan 10</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — DAI Trust, Rate-Limit &amp; Err-Disable</span>
+    <p>Δύο τρόποι με τους οποίους το DAI ρίχνει το δίκτυο μόνο του. Πρώτον, <strong>το trust πρέπει να ταιριάζει ακριβώς με το snooping trust</strong>: ξέχνα να εμπιστευτείς το uplink και το switch ελέγχει το ARP του <em>router</em> απέναντι σε έναν πίνακα που δεν έχει binding για μια στατικά διευθυνσιοδοτημένη πύλη, και το ρίχνει — η default gateway "εξαφανίζεται". Δεύτερον, το DAI <strong>βάζει rate-limit στο ARP σε untrusted θύρες</strong> (default 15 pps, και σε κάποιες πλατφόρμες τόσο χαμηλά όσο αυτό το burst στο boot) και κάνει <code>err-disable</code> μια θύρα που το ξεπερνά· ένας host που κάνει boot και ARP-άρει δυνατά, ή μια θύρα με πολλά VMs από πίσω, πέφτει. Ανέβασε το όριο όπου περιμένεις bursts (<code>ip arp inspection limit rate 100</code>) και όπλισε recovery: <code>errdisable recovery cause arp-inspection</code> + <code>errdisable recovery interval 300</code>.</p>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">IP Source Guard — Το Κομμάτι που το Switch Security Παρέλειψε</h2>
+  <p class="section-thesis"><em>Το DHCP snooping ασφαλίζει το DHCP· το DAI ασφαλίζει το ARP. Κανένα δεν σταματά έναν host από το να βάλει απλώς ένα στατικό IP που δεν πήρε ποτέ ως lease και να στείλει κίνηση ως κάποιος άλλος. Το IP Source Guard κλείνει αυτό το τελευταίο κενό — ίδιος πίνακας bindings, τώρα εφαρμοσμένος σε κάθε προωθούμενο frame.</em></p>
+
+  <p>Φαντάσου έναν επιτιθέμενο που αγνοεί τελείως το DHCP, βάζει στατικά το IP του finance server, και αρχίζει να στέλνει. Το ARP inspection μπορεί να μην ενεργοποιηθεί καν (μπορεί να απαντά σε ARP για το δικό του δηλωμένο IP), και το DHCP snooping δεν είδε ποτέ αίτημα για να φέρει αντίρρηση. Το <strong>IP Source Guard (IPSG)</strong> είναι ο ελεγκτής για την κίνηση του data-plane: εγκαθιστά ένα φίλτρο ανά θύρα, παραγόμενο από τον πίνακα bindings, που επιτρέπει frames μόνο όταν το <em>source</em> IP τους (και προαιρετικά το source MAC) ταιριάζει σε binding που μαθεύτηκε σε εκείνη τη θύρα. Πλαστογράφησε μια source διεύθυνση που δεν πήρες ως lease, και το frame ρίχνεται στην είσοδο.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — IPSG: φιλτράρισμα source-IP, μετά IP+MAC, μετά στατικό binding</span>
+    <pre class="term"><span class="cmt"># Μόνο IP: το source IP πρέπει να ταιριάζει σε binding που μαθεύτηκε σε αυτή τη θύρα</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip verify source</span>
+
+<span class="cmt"># Ισχυρότερο: source IP ΚΑΙ source MAC πρέπει να ταιριάζουν και τα δύο.
+# Απαιτεί port-security στη θύρα ΚΑΙ option 82 στο snooping.</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">switchport port-security</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ip verify source port-security</span>
+
+<span class="cmt"># Host με στατικό IP που το IPSG αλλιώς θα μπλόκαρε → δέσ' τον με το χέρι</span>
+<span class="pc">SW1(config)#</span> <span class="out">ip source binding 0011.2233.4455 vlan 10 10.0.10.2 interface Gi0/5</span>
+
+<span class="pc">SW1#</span> <span class="out">show ip verify source</span>   <span class="cmt"># κατάσταση φίλτρου ανά θύρα + δεμένη διεύθυνση</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — Το IPSG Κοστίζει Hardware, και το MAC Mode Έχει Όρους</span>
+    <p>Το IPSG επιβάλλει στο data plane, οπότε κάθε ενεργό binding προγραμματίζει μια εγγραφή hardware TCAM· σε access switches ο πίνακας είναι πεπερασμένος, και μια θύρα με πολλούς hosts (ή ένα downstream hub/VM host) μπορεί να τον εξαντλήσει — σχεδίασέ το για edge θύρες με μία ή λίγες συσκευές, όχι για trunk. Και το <code>ip verify source port-security</code> (η παραλλαγή IP+MAC) δουλεύει μόνο αν το DHCP snooping εισάγει <strong>option 82</strong> και το <strong>port-security είναι αναμμένο</strong> στο interface· χάσε ένα από τα δύο και το MAC μισό σιωπηλά δεν επιβάλλεται. Για τα περισσότερα SMB edges, το απλό <code>ip verify source</code> (μόνο IP) πάνω από snooping + DAI είναι το σωστό 90% — πρόσθεσε την παραλλαγή MAC μόνο όπου το threat model το απαιτεί.</p>
+  </div>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">Το IPv6 Παράλληλο — Ένα Ολόκληρο Δεύτερο Stack</h2>
+  <p class="section-thesis"><em>Όλα τα παραπάνω είναι IPv4. Σε ένα dual-stack δίκτυο, το IPv6 τρέχει δίπλα τους με τα δικά του πρωτόκολλα χωρίς εμπιστοσύνη — κι αν ασφάλισες μόνο το v4, ένας επιτιθέμενος απλώς κατακτά το v6 μισό. Αυτό είναι το κενό που αθόρυβα αναιρεί όλο το κεφάλαιο.</em></p>
+
+  <p>Το IPv6 δεν χρησιμοποιεί ARP ούτε (για διευθυνσιοδότηση) DHCP, οπότε κανένα από τα IPv4 features δεν το αγγίζει. Τα αντίστοιχά του είναι η σουίτα <strong>IPv6 First-Hop Security (FHS)</strong>, όλα χτισμένα πάνω σε έναν πίνακα bindings <strong>device-tracking</strong> (η βάση SISF — "Switch Integrated Security Features" — το v6 ανάλογο του πίνακα snooping). Η κυρίαρχη απειλή είναι το <strong>rogue Router Advertisement</strong>: ένα μόνο πλαστό RA κάνει κάθε host στο segment να υιοθετήσει τον επιτιθέμενο ως default gateway και DNS — το IPv6 δίδυμο του rogue DHCP, και συμβαίνει <em>κατά λάθος</em> συνεχώς (ένα laptop Windows με Internet Connection Sharing αναμμένο). Το RA Guard το σταματά.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — IPv6 First-Hop Security: device-tracking, RA Guard, DHCPv6 Guard, Source Guard</span>
+    <pre class="term"><span class="cmt"># Ο v6 πίνακας bindings — αυτό που διαβάζει κάθε v6 feature</span>
+<span class="pc">SW1(config)#</span> <span class="out">device-tracking policy HOST-TRACK</span>
+<span class="pc">SW1(config-device-tracking)#</span> <span class="out">tracking enable</span>
+
+<span class="cmt"># RA Guard: μόνο θύρα router επιτρέπεται να στέλνει Router Advertisements</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 nd raguard policy HOST-ONLY</span>
+<span class="pc">SW1(config-nd-raguard)#</span> <span class="out">device-role host</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 nd raguard policy ROUTER-OK</span>
+<span class="pc">SW1(config-nd-raguard)#</span> <span class="out">device-role router</span>
+
+<span class="cmt"># DHCPv6 Guard: μόνο θύρα server/relay επιτρέπεται να στέλνει DHCPv6 απαντήσεις</span>
+<span class="pc">SW1(config)#</span> <span class="out">ipv6 dhcp guard policy CLIENT-ONLY</span>
+<span class="pc">SW1(config-dhcp-guard)#</span> <span class="out">device-role client</span>
+
+<span class="cmt"># Εφάρμοσε: access θύρες = host/client, uplink = router/server</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface range GigabitEthernet0/2 - 24</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">device-tracking attach-policy HOST-TRACK</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 nd raguard attach-policy HOST-ONLY</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 dhcp guard attach-policy CLIENT-ONLY</span>
+<span class="pc">SW1(config-if-range)#</span> <span class="out">ipv6 source-guard attach-policy</span>   <span class="cmt"># v6 IPSG: ακολουθεί το device-tracking</span>
+<span class="pc">SW1(config)#</span> <span class="out">interface GigabitEthernet0/1</span>
+<span class="pc">SW1(config-if)#</span> <span class="out">ipv6 nd raguard attach-policy ROUTER-OK</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — RA Guard σε Λάθος Θύρα, και Κοιμισμένα IoT</span>
+    <p>Δύο IPv6-ειδικές παγίδες. Βάλε το <code>host</code> RA Guard policy στο <em>uplink</em> κατά λάθος και ρίχνεις τα RAs του πραγματικού router — το SLAAC σταματά, και όλο το segment χάνει IPv6 default routing. Η θύρα προς τον router πρέπει να φέρει το <code>device-role router</code> policy. Δεύτερον, τα <strong>device-tracking probes</strong> ελέγχουν ήσυχους hosts με Neighbour Solicitations για να κρατούν φρέσκα τα bindings· επιθετικά defaults μπορούν να πετάξουν battery-sleeping IoT εκτός του v6 πίνακα (και μετά το IPv6 Source Guard τα ρίχνει). Ρύθμισε τους timers του <code>tracking</code> στο policy ή εξαίρεσε εκείνες τις θύρες. Το failure mode καθρεφτίζει τον πτητικό πίνακα του IPv4 — ένα binding που το switch ξέχασε είναι ένας host που ο ελεγκτής διώχνει.</p>
+  </div>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">Έλεγχος &amp; Troubleshooting <span class="safe-badge">Ασφαλές</span></h2>
+  <p class="section-thesis"><em>Όταν κάτι ρίχνεται, η ερώτηση είναι πάντα η ίδια: υπάρχει binding, και ταιριάζει το frame σε αυτό; Αυτά διαβάζουν τους πίνακες και τους μετρητές ανά feature χωρίς να αλλάζουν τίποτα.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Εντολή</th><th>Τι δείχνει</th></tr></thead>
+    <tbody>
+      <tr><td>show ip dhcp snooping</td><td>Ποια VLAN γίνονται snoop, ποιες θύρες είναι trusted, κατάσταση option-82.</td></tr>
+      <tr><td>show ip dhcp snooping binding</td><td>Ο IPv4 πίνακας bindings — κάθε μαθημένο IP·MAC·port·VLAN·lease. Η πηγή αλήθειας.</td></tr>
+      <tr><td>show ip arp inspection</td><td>Κατάσταση DAI ανά VLAN και μετρήσεις ARP που προωθήθηκαν/έπεσαν.</td></tr>
+      <tr><td>show ip arp inspection interfaces</td><td>Κατάσταση trust ανά θύρα και όρια ρυθμού — βρες το untrusted uplink.</td></tr>
+      <tr><td>show ip verify source</td><td>Φίλτρα IPSG ανά θύρα και η δεμένη διεύθυνση/MAC που επιτρέπει το καθένα.</td></tr>
+      <tr><td>show ipv6 neighbor binding</td><td>Ο IPv6 (SISF) πίνακας device-tracking — η v6 πηγή αλήθειας.</td></tr>
+      <tr><td>show ipv6 nd raguard policy HOST-ONLY</td><td>RA Guard policy και πού είναι συνδεδεμένο — πιάσε ένα λάθος εφαρμοσμένο role.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — "Ρίχνει Νόμιμη Κίνηση" Είναι Σχεδόν Πάντα ο Πίνακας</span>
+    <p>Όταν ένα feature ρίχνει κάτι που δεν θα έπρεπε, αντιστάσου στο να πειράξεις το feature και πήγαινε κατευθείαν στον πίνακά του. Αν το <code>show ip dhcp snooping binding</code> δεν έχει <em>καμία γραμμή</em> για τον host που παραπονιέται, τότε το DAI και το IPSG είναι <em>σωστά</em> να το ρίχνουν — το πραγματικό πρόβλημα είναι upstream: ένας στατικός host χωρίς ARP ACL / source binding, ένα reload που σκούπισε έναν μη-persisted πίνακα, ή ένας client μέσα στο lease αφού άναψες το snooping (είχε πάρει lease <em>πριν</em> υπάρξει το snooping, οπότε δεν υπάρχει binding μέχρι να κάνει renew — κάνε bounce τη θύρα ή κόντυνε το lease στο rollout). Διόρθωσε τον πίνακα, όχι τον ελεγκτή.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">Σειρά Εφαρμογής &amp; Ρεαλισμός</h2>
+  <p class="section-thesis"><em>Αυτά τα features έχουν μια σκληρή σειρά εξαρτήσεων και μερικά σημεία όπου το να ανάψεις το ένα χωρίς το άλλο είναι χειρότερο από το τίποτα. Να η ακολουθία, και πού αξίζει τον κόπο για ένα SMB.</em></p>
+
+  <table class="cheat">
+    <thead><tr><th>Βήμα</th><th>Γιατί αυτή η σειρά</th></tr></thead>
+    <tbody>
+      <tr><td>1. DHCP snooping + trust uplink + DB agent</td><td>Τίποτα άλλο δεν δουλεύει μέχρι να υπάρξει ο πίνακας και να επιβιώνει του reload.</td></tr>
+      <tr><td>2. DAI (καθρέφτισε το trust) + ARP ACLs για στατικούς hosts</td><td>Διαβάζει τον πίνακα· χρειάζεται το ίδιο trust boundary και στατικές εξαιρέσεις.</td></tr>
+      <tr><td>3. IP Source Guard σε edge θύρες</td><td>Διαβάζει τον πίνακα· πρόσθεσέ το τελευταίο, όπου TCAM και ένας-host-ανά-θύρα το επιτρέπουν.</td></tr>
+      <tr><td>4. IPv6 FHS (RA Guard πρώτα)</td><td>Dual-stack σημαίνει ότι η v4 θωράκιση μόνη της απλώς μετακινεί την επίθεση στο v6.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Η Ειλικρινής μας Άποψη για SMBs της Κρήτης</span>
+    <p>Για ένα ξενοδοχείο, κλινική, ή γραφείο, το ζευγάρι υψηλής αξίας–χαμηλού ρίσκου είναι <strong>DHCP snooping + DAI</strong>: μαζί σκοτώνουν rogue DHCP servers και ARP man-in-the-middle, που είναι οι ρεαλιστικές απειλές LAN, και το μόνο πραγματικό κόστος είναι να θυμάσαι το trust boundary και τον database agent. Το <strong>IP Source Guard</strong> αξίζει σε ευαίσθητες edge θύρες (ένα workstation finance ή EHR) αλλά όχι γενικευμένα σε έναν όροφο από hot-desks και VM hosts, όπου TCAM και αλλαγές το κάνουν εύθραυστο. Το <strong>RA Guard</strong> είναι σχεδόν δωρεάν και σταματά το πιο κοινό IPv6 ατύχημα (ένα laptop που μοιράζει rogue RAs) — άναψέ το τη στιγμή που υπάρχει οποιοδήποτε IPv6 στο καλώδιο, ακόμα κι αν νομίζεις ότι δεν υπάρχει. Το failure που αγοράζεις ασφάλεια απέναντί του είναι αθόρυβο: κανένας συναγερμός, απλά κίνηση που λυγίζει μέσα από κάποιον που δεν θα έπρεπε. Πάει μαζί με το <a href="cisco-8021x-el.html">802.1X</a> (ποιος επιτρέπεται να συνδεθεί) και το <a href="cisco-switch-security-el.html">Switch Security</a> (η λίστα που αυτό το post πήγε βαθιά).</p>
+  </div>
+
+  <!-- TAKEAWAYS -->
+  <div class="takeaways">
+    <p class="takeaways-title">Συμπεράσματα</p>
+    <ol>
+      <li><strong>Ένας πίνακας, τρεις αναγνώστες.</strong> Το DHCP snooping <em>γράφει</em> τον πίνακα bindings IP·MAC·port·VLAN· το DAI και το IP Source Guard μόνο τον <em>διαβάζουν</em>. Κάθε "γιατί το έριξε αυτό;" είναι ερώτηση για τον πίνακα.</li>
+      <li><strong>Το trust boundary είναι όλο το παιχνίδι.</strong> Εμπιστέψου μόνο τη θύρα προς τον πραγματικό DHCP server/relay. Λίγη εμπιστοσύνη → μπλοκαρισμένο DHCP· πολλή → μπαίνει rogue server. Το DAI trust πρέπει να καθρεφτίζει ακριβώς το snooping trust.</li>
+      <li><strong>Το option 82 και ο πτητικός πίνακας είναι οι δύο σιωπηλοί δολοφόνοι.</strong> Μια εισαγωγή option-82 με μηδενικό <code>giaddr</code> σπάει το DHCP από την πλευρά του server· ένας μη-persisted πίνακας σβήνει στο reload και αφήνει hosts μέσα στο lease χωρίς δίκτυο. Διόρθωσε και τα δύο την ημέρα που ανάβεις το snooping.</li>
+      <li><strong>Το IP Source Guard κλείνει το κενό στατικού spoof</strong> που το snooping και το DAI αφήνουν ανοιχτό — με κόστος hardware (TCAM), οπότε περιόρισέ το σε edge θύρες ενός host, όχι σε trunks.</li>
+      <li><strong>Οι στατικοί hosts χρειάζονται χειροκίνητα bindings.</strong> Χωρίς DHCP lease σημαίνει χωρίς binding· δώσε στο DAI ένα ARP ACL και στο IPSG ένα <code>ip source binding</code>, αλλιώς σωστά ρίχνουν τους servers σου.</li>
+      <li><strong>Το IPv6 είναι ένα δεύτερο, παράλληλο stack.</strong> RA Guard, DHCPv6 Guard, και IPv6 Source Guard πατάνε σε έναν πίνακα device-tracking. Ασφάλισε μόνο IPv4 σε ένα dual-stack LAN και ο επιτιθέμενος απλώς χρησιμοποιεί v6 — ένα rogue RA κατακτά το segment όπως το rogue DHCP.</li>
+      <li><strong>Όταν ρίχνει νόμιμη κίνηση, διόρθωσε τον πίνακα, όχι το feature.</strong> Κανένα binding = σωστό drop· το bug είναι upstream (λείπει εξαίρεση, σκουπισμένος πίνακας, lease πριν το snooping).</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Κλειδώνεις την άκρη του δικτύου για μια επιχείρηση στην Κρήτη;</h3>
+    <p>Το DHCP snooping, το DAI, και το IP Source Guard είναι υψηλής αξίας και εύκολα να πάνε λεπτομερειακά στραβά — μια ξεχασμένη trusted θύρα ή ένας πτητικός πίνακας μετατρέπει μια θωράκιση σε outage. Τα εφαρμόζω με σειρά εξαρτήσεων με το trust boundary και τις εξαιρέσεις στατικών hosts χαρτογραφημένες πρώτα, προσθέτω το IPv6 μισό που τα dual-stack δίκτυα ξεχνούν, και σου αφήνω ένα runbook επαλήθευσης αντί για ένα config που δεν μπορείς να ελέγξεις.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Κλείσε μια Γνωριμία →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← Όλα τα writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>
