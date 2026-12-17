@@ -2056,7 +2056,7 @@
     "series": "mikrotik-routeros",
     "series_name": "MikroTik RouterOS Fundamentals",
     "series_order": 2,
-    "reading_time": 13,
+    "reading_time": 12,
     "title_el": "MikroTik Backup and Recovery",
     "description_el": "Export εναντίον binary backup σε MikroTik RouterOS — πότε να χρησιμοποιήσεις το καθένα, πώς να αυτοματοποιήσεις και τα δύο, και η πλήρης διαδικασία ανάκτησης με Netinstall.",
     "html_el": "writeups/mikrotik-backup-el.html",
