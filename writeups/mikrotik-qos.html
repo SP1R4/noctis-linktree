@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,6 +74,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   .wb4-wrap{margin:1.4rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);}
   .wb4-path{background:var(--head);color:#fff;font-family:var(--font-mono);font-size:.72rem;padding:.4rem 1rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;}
   .wb4-path span.sep{color:#888880;}
@@ -92,6 +105,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -246,6 +260,14 @@
   </div>
 
   <!-- 01 -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">How RouterOS QoS Works</h2>
   <p class="section-thesis"><em>QoS in RouterOS is a pipeline: mark traffic in mangle, shape it in queues. You can't skip the marking step and expect queues to know which traffic is which.</em></p>
@@ -373,86 +395,10 @@
 # If RATE = 0 and you expect traffic: check interface direction.</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-    <div class="wb4-path">Queues <span class="sep">›</span> Simple Queues <span class="sep">›</span> <span class="active">+ Add</span></div>
-    <svg viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-      <defs><style>
-        .w4bg{fill:#1e1e1e}.w4hdr{fill:#2a2a2a}.w4sb{fill:#252525}.w4work{fill:#eae8e3}
-        .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}.w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-        .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-        .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}.w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-        .wbm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-        .wbma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-        .wbt{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-        .wbs{font-family:'Barlow',sans-serif;font-size:8px;fill:#888880}
-        .wbh{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10px;fill:#1a1a18}
-      </style></defs>
-      <rect width="680" height="230" class="w4bg"/>
-      <rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-      <text x="10" y="16" style="font-family:'Inter',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  Queues › Simple Queues</text>
-      <circle cx="672" cy="12" r="5" fill="#c63d1f"/>
-      <rect x="0" y="24" width="138" height="206" class="w4sb"/>
-      <text x="12" y="42" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Interfaces</text>
-      <text x="12" y="58" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Bridge</text>
-      <text x="12" y="74" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">IP</text>
-      <text x="12" y="90" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-      <rect x="0" y="95" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/>
-      <rect x="0" y="95" width="3" height="16" fill="#c63d1f"/>
-      <text x="12" y="107" style="font-family:'Inter',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Queues</text>
-      <text x="20" y="123" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#c63d1f;font-weight:600;">Simple Queues</text>
-      <text x="20" y="139" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#888880;">Queue Tree</text>
-      <text x="20" y="155" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#888880;">Queue Types</text>
-      <!-- work area -->
-      <rect x="138" y="24" width="542" height="206" class="w4work"/>
-      <rect x="138" y="24" width="542" height="26" fill="#dddbd5"/>
-      <rect x="144" y="29" width="44" height="16" fill="#c63d1f" rx="3"/>
-      <text x="166" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text>
-      <!-- form -->
-      <rect x="148" y="56" width="524" height="166" class="w4form" rx="4"/>
-      <rect x="148" y="56" width="524" height="20" fill="#1a1a18" rx="4"/>
-      <rect x="148" y="68" width="524" height="8" fill="#1a1a18"/>
-      <text x="160" y="71" style="font-family:'Inter',sans-serif;font-weight:600;font-size:9px;fill:#eae8e3;">New Simple Queue — guest-per-client</text>
-      <!-- General tab -->
-      <text x="160" y="92" class="wbt">Name</text>
-      <rect x="230" y="83" width="430" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="93" class="wbm">guest-per-client</text>
-      <text x="160" y="110" class="wbt">Target</text>
-      <rect x="230" y="101" width="250" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="111" class="wbma">192.168.30.0/24</text>
-      <text x="160" y="128" class="wbt">Max Limit ↓ / ↑</text>
-      <rect x="230" y="119" width="100" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="129" class="wbma">10M</text>
-      <text x="336" y="128" class="wbs">/</text>
-      <rect x="344" y="119" width="100" height="13" class="w4inp" rx="2"/>
-      <text x="350" y="129" class="wbma">5M</text>
-      <!-- Burst section -->
-      <rect x="148" y="136" width="524" height="16" fill="#dddbd5"/>
-      <text x="158" y="147" style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:9px;fill:#3a5a78;letter-spacing:.06em;">BURST</text>
-      <text x="160" y="163" class="wbt">Burst Limit ↓ / ↑</text>
-      <rect x="230" y="154" width="100" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="164" class="wbm">20M</text>
-      <text x="336" y="163" class="wbs">/</text>
-      <rect x="344" y="154" width="100" height="13" class="w4inp" rx="2"/>
-      <text x="350" y="164" class="wbm">10M</text>
-      <text x="160" y="181" class="wbt">Burst Time ↓ / ↑</text>
-      <rect x="230" y="172" width="80" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="182" class="wbm">10s</text>
-      <text x="320" y="181" class="wbs">/</text>
-      <rect x="330" y="172" width="80" height="13" class="w4inp" rx="2"/>
-      <text x="336" y="182" class="wbm">10s</text>
-      <!-- Queue type -->
-      <text x="160" y="199" class="wbt">Queue Type ↓ / ↑</text>
-      <rect x="230" y="190" width="200" height="13" class="w4inp" rx="2"/>
-      <text x="236" y="200" class="wbm">pcq-download-default  ▾</text>
-      <rect x="436" y="190" width="200" height="13" class="w4inp" rx="2"/>
-      <text x="442" y="200" class="wbm">pcq-upload-default  ▾</text>
-      <rect x="558" y="210" width="50" height="13" fill="#c63d1f" rx="3"/>
-      <text x="583" y="220" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Apply</text>
-      <rect x="138" y="214" width="542" height="16" fill="#dddbd5"/>
-      <text x="144" y="224" class="wbs">Queues › Simple Queues › + Add  ·  set Target = guest subnet  ·  PCQ queue type for automatic per-client fair-share</text>
-    </svg>
-    <div class="wb4-caption">Queues › Simple Queues → <strong>+ Add</strong>. Set Target to the guest subnet, Max Limit for the sustained rate, Burst Limit for the short-term peak. Queue Type = <code>pcq-download-default / pcq-upload-default</code> activates PCQ fair-sharing within this rule automatically.</div>
-  </div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-qos/ui-simplequeue.webp" type="image/webp"><img src="assets/mikrotik-qos/ui-simplequeue.png" alt="WinBox Queues Simple Queues tab: guest-pool capping VLAN 30 and a per-client PCQ queue with burst." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Queues → Simple Queues — guest-pool caps the whole VLAN 30 subnet; guest-per-client adds a per-IP PCQ cap with burst.</figcaption>
+  </figure>
 
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Simple Queue Order Matters</span>
@@ -527,6 +473,11 @@
 <span class="out"> 2  prerouting  mark-packet  12.4 MiB     84921    Mark IoT VLAN 40</span>
 <span class="cmt"># Zero bytes on a rule = no traffic from that VLAN or wrong interface name.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-qos/ui-mangle.webp" type="image/webp"><img src="assets/mikrotik-qos/ui-mangle.png" alt="WinBox IP Firewall Mangle tab: three prerouting mark-packet rules, one per VLAN interface." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Mangle — one prerouting mark-packet rule per VLAN; the packet-marks feed the queue tree.</figcaption>
+  </figure>
 
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — passthrough=no on mark-packet, passthrough=yes on change-dscp</span>
@@ -627,6 +578,11 @@
 # 3 guests = pool unused bandwidth distributed equally.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-qos/ui-queuetypes.webp" type="image/webp"><img src="assets/mikrotik-qos/ui-queuetypes.png" alt="WinBox Queues Queue Types tab: the built-in PCQ types plus a custom pcq-guest-down." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Queues → Queue Types — the built-in PCQ types plus the custom pcq-guest-down (10 Mbps per client).</figcaption>
+  </figure>
+
   <h3 class="sub">Step 2 — Build the Queue Tree</h3>
 
   <div class="term-wrap">
@@ -680,79 +636,10 @@
  iot-queue     wan-shaper   iot-traffic     10M        8</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-    <div class="wb4-path">Queues <span class="sep">›</span> Queue Tree <span class="sep">›</span> <span class="active">+ Add</span></div>
-    <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-      <defs><style>
-        .w4bg{fill:#1e1e1e}.w4hdr{fill:#2a2a2a}.w4sb{fill:#252525}.w4work{fill:#eae8e3}
-        .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}.w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-        .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-        .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}.w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-        .wbm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-        .wbma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-        .wbt{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-        .wbs{font-family:'Barlow',sans-serif;font-size:8px;fill:#888880}
-      </style></defs>
-      <rect width="680" height="250" class="w4bg"/>
-      <rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-      <text x="10" y="16" style="font-family:'Inter',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  Queues › Queue Tree</text>
-      <circle cx="672" cy="12" r="5" fill="#c63d1f"/>
-      <rect x="0" y="24" width="138" height="226" class="w4sb"/>
-      <rect x="0" y="95" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/>
-      <rect x="0" y="95" width="3" height="16" fill="#c63d1f"/>
-      <text x="12" y="107" style="font-family:'Inter',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Queues</text>
-      <text x="20" y="123" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#888880;">Simple Queues</text>
-      <text x="20" y="139" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#c63d1f;font-weight:600;">Queue Tree</text>
-      <!-- work area -->
-      <rect x="138" y="24" width="542" height="226" class="w4work"/>
-      <rect x="138" y="24" width="542" height="26" fill="#dddbd5"/>
-      <rect x="144" y="29" width="44" height="16" fill="#c63d1f" rx="3"/>
-      <text x="166" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text>
-      <!-- Tree view -->
-      <rect x="138" y="50" width="542" height="13" fill="#c8c5be"/>
-      <text x="144" y="60" class="wbs" style="font-weight:700;">NAME              PARENT       PACKET-MARK      MAX-LIMIT  PRIORITY  RATE</text>
-      <!-- parent row -->
-      <rect x="138" y="63" width="542" height="15" fill="#1a1a18" fill-opacity=".08" stroke="#c8c5be" stroke-width=".4"/>
-      <text x="144" y="74" class="wbm" style="font-weight:600;">wan-shaper        ether1       —                100M       8         88.2M</text>
-      <!-- staff child -->
-      <rect x="138" y="78" width="542" height="15" style="fill:#c63d1f;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-      <text x="150" y="89" class="wbm">▸ staff-queue     wan-shaper   staff-traffic    40M        <tspan fill="#c63d1f" font-weight="700">1</tspan>         12.1M</text>
-      <!-- guest child -->
-      <rect x="138" y="93" width="542" height="15" style="fill:#c08020;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-      <text x="150" y="104" class="wbm">▸ guest-queue     wan-shaper   guest-traffic    50M        <tspan fill="#c08020">3</tspan>         71.4M</text>
-      <!-- iot child -->
-      <rect x="138" y="108" width="542" height="15" style="fill:#558840;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-      <text x="150" y="119" class="wbm">▸ iot-queue       wan-shaper   iot-traffic      10M        <tspan fill="#558840">8</tspan>         4.7M</text>
-      <!-- New queue form -->
-      <rect x="148" y="130" width="524" height="108" class="w4form" rx="4"/>
-      <rect x="148" y="130" width="524" height="20" fill="#1a1a18" rx="4"/>
-      <rect x="148" y="142" width="524" height="8" fill="#1a1a18"/>
-      <text x="160" y="145" style="font-family:'Inter',sans-serif;font-weight:600;font-size:9px;fill:#eae8e3;">New Queue Tree Entry — guest-queue</text>
-      <text x="160" y="165" class="wbt">Name</text>
-      <rect x="240" y="156" width="420" height="13" class="w4inp" rx="2"/>
-      <text x="246" y="166" class="wbm">guest-queue</text>
-      <text x="160" y="183" class="wbt">Parent</text>
-      <rect x="240" y="174" width="200" height="13" class="w4inp" rx="2"/>
-      <text x="246" y="184" class="wbm">wan-shaper  ▾</text>
-      <text x="450" y="183" class="wbt">Packet Mark</text>
-      <rect x="530" y="174" width="130" height="13" class="w4inp" rx="2"/>
-      <text x="536" y="184" class="wbma">guest-traffic  ▾</text>
-      <text x="160" y="201" class="wbt">Max Limit</text>
-      <rect x="240" y="192" width="100" height="13" class="w4inp" rx="2"/>
-      <text x="246" y="202" class="wbma">50M</text>
-      <text x="350" y="201" class="wbt">Priority</text>
-      <rect x="410" y="192" width="50" height="13" class="w4inp" rx="2"/>
-      <text x="416" y="202" class="wbma">3</text>
-      <text x="470" y="201" class="wbt">Queue Type</text>
-      <rect x="540" y="192" width="120" height="13" class="w4inp" rx="2"/>
-      <text x="546" y="202" class="wbm">pcq-guest-down  ▾</text>
-      <rect x="558" y="226" width="50" height="13" fill="#c63d1f" rx="3"/>
-      <text x="583" y="236" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Apply</text>
-      <rect x="138" y="234" width="542" height="16" fill="#dddbd5"/>
-      <text x="144" y="244" class="wbs">Queues › Queue Tree › + Add  ·  Parent = wan-shaper  ·  Packet Mark = from mangle  ·  Priority 1 (staff) beats 3 (guest) beats 8 (IoT)</text>
-    </svg>
-    <div class="wb4-caption">Queues › Queue Tree shows the hierarchy. Parent <code>wan-shaper</code> owns the full 100 Mbps. Children match their mangle packet-mark and enforce their rate + priority. Under congestion, priority 1 (staff) is always served before priority 3 (guest) and priority 8 (IoT).</div>
-  </div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-qos/ui-queuetree.webp" type="image/webp"><img src="assets/mikrotik-qos/ui-queuetree.png" alt="WinBox Queues Queue Tree tab: wan-shaper parent with staff, guest and IoT children at different priorities." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Queues → Queue Tree — wan-shaper parents three marked children: staff (priority 1), guest (PCQ, priority 3), IoT (priority 8).</figcaption>
+  </figure>
 
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Queue Tree Only Shapes Upload (LAN→WAN) by Default</span>
@@ -853,6 +740,8 @@
 # Or capture with /tool packet-sniffer and inspect headers.</span></pre>
   </div>
 
+  <p class="wb-only">DSCP isn't a separate WinBox screen — it's an action on the mangle rules above (<code>action=change-dscp</code>, set alongside the packet mark). The table lists what each class should carry end-to-end.</p>
+
   <!-- 06 -->
   <p class="section-num">06</p>
   <h2 class="section-title">Verify and Monitor</h2>
@@ -890,6 +779,8 @@
 <span class="out"> 192.168.30.8     142.250.80.1    TCP    2.1 Mbps   200 Kbps</span>
 <span class="cmt"># Torch shows real-time — exactly who is using what. Press Q to exit.</span></pre>
   </div>
+
+  <p class="wb-only">Monitoring lives in the queue windows themselves — the <strong>Rate</strong>, <strong>Bytes</strong> and <strong>Dropped</strong> columns in Simple Queues and Queue Tree update live. They read zero here because the lab carries no shaped traffic; on a busy edge they are where you confirm shaping is active.</p>
 
   <div class="callout defender">
     <span class="callout-label">🛡 Operator's View — QoS for Hospitality</span>
