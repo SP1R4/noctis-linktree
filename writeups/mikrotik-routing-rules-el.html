@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -167,6 +181,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Η Απλη Περιπτωση — Routing Rules</h2>
   <p class="section-thesis"><em>Όταν η απόφαση είναι απλώς «αυτό το source χρησιμοποιεί εκείνο το path», οι routing rules είναι το πιο καθαρό εργαλείο: ένα route σε έναν ονομασμένο πίνακα, και ένας κανόνας που δείχνει την κίνηση που ταιριάζει προς αυτόν.</em></p>
@@ -181,6 +203,11 @@
 <span class="out">add src-address=10.10.20.0/24 action=lookup-only-in-table table=via-ISP-B</span>
 <span class="cmt"># Ό,τι άλλο περνά κανονικά στον πίνακα main.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-rules.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-rules.png" alt="Routing Rules window: the guest subnet matched by source and sent to the via-ISP-B table." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Routing → Rules: το guest subnet (10.10.20.0/24) καρφωμένο στον πίνακα via-ISP-B με lookup-only-in-table — αυστηρό, χωρίς fallback στον main.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — <code>lookup</code> vs <code>lookup-only-in-table</code></span>
     <p>Το <code>action=lookup</code> δοκιμάζει τον πίνακά σου και μετά <em>γυρνά πίσω</em> στο main αν δεν υπάρχει ταίριασμα — βολικό, αλλά σημαίνει ότι ένα νεκρό gateway στον πίνακά σου γυρνά σιωπηλά στον default δρόμο (μερικές φορές καλό, μερικές φορές έκπληξη). Το <code>action=lookup-only-in-table</code> είναι αυστηρό: ταίριαξε αυτόν τον πίνακα ή drop, χωρίς fallback. Για failover dual-WAN συνήθως θέλεις <code>lookup</code> ώστε ένας νεκρός ISP-B να γυρνά πίσω στον ISP-A· για σκληρή απομόνωση (ο επισκέπτης δεν πρέπει <em>ποτέ</em> να χρησιμοποιήσει τον ISP-A) θέλεις <code>lookup-only-in-table</code>. Διάλεξε σκόπιμα.</p>
@@ -202,6 +229,11 @@
 <span class="cmt"># 3. Ένα default route σε εκείνον τον πίνακα routing.</span>
 <span class="pc">/ip route</span> <span class="out">add dst-address=0.0.0.0/0 gateway=198.51.100.1 routing-table=via-ISP-A</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-mangle.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-mangle.png" alt="Firewall Mangle tab: two prerouting rules marking the VoIP connection and its routing mark." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Mangle: μάρκαρε τη σύνδεση μία φορά στο νέο πακέτο (voip-conn), μετά παρήγαγε το routing-mark από αυτήν — το δύο-βήματα που κρατά μια ροή σε ένα WAN για όλη τη ζωή της.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Γιατι Connection-Mark Πρωτα, Μετα Routing-Mark</span>
     <p>Τα δύο βήματα — <code>mark-connection</code> στο νέο πακέτο, μετά <code>mark-routing</code> από εκείνο το connection-mark — είναι το pattern που κρατά ένα flow σε ένα WAN για όλη του τη ζωή. Ταίριαξε μόνο ανά-πακέτο και μια αλλαγή ταξινόμησης στη μέση της σύνδεσης (ή ένα unmarked πακέτο επιστροφής) μπορεί να σπάσει ένα flow στα δύο links, χαλώντας stateful NAT και οτιδήποτε παρακολουθεί η απέναντι πλευρά. Το να σημάνεις τη <em>σύνδεση</em> μία φορά και να παράγεις το routing-mark από αυτήν εγγυάται συμμετρία. Είναι η νούμερο ένα συνήθεια στο policy routing του RouterOS, και ο λόγος που το mangle νικά τις γυμνές routing rules για dual-WAN.</p>
@@ -221,6 +253,11 @@ add chain=srcnat out-interface=ISP-B-link action=masquerade</span>
 # που φτάνουν στο ISP-B ώστε οι απαντήσεις τους να κάνουν route πίσω μέσω ISP-B (ίδια 2 βήματα).</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-nat.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-nat.png" alt="Firewall NAT tab: one srcnat masquerade per WAN, keyed on out-interface." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT: ένα masquerade ανά WAN, με κλειδί το out-interface. Η κίνηση που δρομολογείται με policy έξω από το ISP-B πρέπει να φύγει με source του ISP-B, αλλιώς η απέναντι πλευρά την πετάει.</figcaption>
+  </figure>
+
   <p class="section-num">04</p>
   <h2 class="section-title">Επαληθευσε οτι τα Marks Πιανουν <span class="safe-badge">Ασφαλες να το Τρεξεις</span></h2>
   <p class="section-thesis"><em>Κάθε στάδιο έχει μετρητή. Περπάτησέ τα με σειρά — hits mangle, το mark στη σύνδεση, το route που επιλέχθηκε — και το σπάσιμο είναι πάντα σε ένα αναγνωρίσιμο βήμα.</em></p>
@@ -232,6 +269,8 @@ add chain=srcnat out-interface=ISP-B-link action=masquerade</span>
 <span class="pc">/ip route print where routing-table=via-ISP-A</span>
 <span class="cmt"># Από ένα σημασμένο host, ένα traceroute πρέπει να βγαίνει από το προοριζόμενο gateway WAN.</span></pre>
   </div>
+
+  <p class="wb-only">Η επαλήθευση είναι ένα περπάτημα counters, που διαβάζεται πιο γρήγορα ως κείμενο: <code>/ip firewall mangle print stats</code> για τα hits των κανόνων, <code>/ip firewall connection print</code> για να δεις το mark να κολλάει, μετά <code>/routing rule print</code> και <code>/ip route print where routing-table=…</code> για τη διαδρομή που επιλέχθηκε. Το WinBox δείχνει τους ίδιους counters ανά γραμμή — αλλά το περπάτημα με τη σειρά, πάνω προς τα κάτω, σου λέει ποιο βήμα έσπασε πιο γρήγορα από το να κλικάρεις σε τέσσερα παράθυρα.</p>
   <table class="cheat">
     <thead><tr><th>Συμπτωμα</th><th>Που να κοιταξεις</th></tr></thead>
     <tbody>

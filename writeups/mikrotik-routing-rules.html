@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -165,6 +179,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">The Simple Case — Routing Rules</h2>
   <p class="section-thesis"><em>When the decision is purely "this source uses that path," routing rules are the cleanest tool: a route in a named table, and a rule that points matching traffic at it.</em></p>
@@ -179,6 +201,11 @@
 <span class="out">add src-address=10.10.20.0/24 action=lookup-only-in-table table=via-ISP-B</span>
 <span class="cmt"># Everything else falls through to the main table normally.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-rules.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-rules.png" alt="Routing Rules window: the guest subnet matched by source and sent to the via-ISP-B table." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Routing → Rules: the guest subnet (10.10.20.0/24) pinned to the via-ISP-B table with lookup-only-in-table — strict, with no fallback to main.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — <code>lookup</code> vs <code>lookup-only-in-table</code></span>
     <p><code>action=lookup</code> tries your table and then <em>falls back</em> to main if there's no match — handy, but it means a dead gateway in your table silently reverts to the default path (sometimes good, sometimes a surprise). <code>action=lookup-only-in-table</code> is strict: match this table or drop, no fallback. For dual-WAN failover you usually want <code>lookup</code> so a dead ISP-B falls back to ISP-A; for hard isolation (guest must <em>never</em> use ISP-A) you want <code>lookup-only-in-table</code>. Choose deliberately.</p>
@@ -200,6 +227,11 @@
 <span class="cmt"># 3. A default route in that routing table.</span>
 <span class="pc">/ip route</span> <span class="out">add dst-address=0.0.0.0/0 gateway=198.51.100.1 routing-table=via-ISP-A</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-mangle.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-mangle.png" alt="Firewall Mangle tab: two prerouting rules marking the VoIP connection and its routing mark." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Mangle: mark the connection once on the new packet (voip-conn), then derive the routing-mark from it — the two-step that keeps a flow on one WAN for its whole life.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Why Connection-Mark First, Then Routing-Mark</span>
     <p>The two-step — <code>mark-connection</code> on the new packet, then <code>mark-routing</code> from that connection-mark — is the pattern that keeps a flow on one WAN for its entire life. Match only per-packet and a mid-connection classification change (or an unmarked return packet) can split a flow across both links, breaking stateful NAT and anything the far end tracks. Marking the <em>connection</em> once and deriving the routing-mark from it guarantees symmetry. It's the single most important habit in RouterOS policy routing, and the reason mangle beats bare routing rules for dual-WAN.</p>
@@ -219,6 +251,11 @@ add chain=srcnat out-interface=ISP-B-link action=masquerade</span>
 # arriving on ISP-B so their replies route back out ISP-B (same 2-step).</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-routing-rules/ui-nat.webp" type="image/webp"><img src="assets/mikrotik-routing-rules/ui-nat.png" alt="Firewall NAT tab: one srcnat masquerade per WAN, keyed on out-interface." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT: one masquerade per WAN, keyed on out-interface. Traffic policy-routed out ISP-B must leave with an ISP-B source, or the far end drops it.</figcaption>
+  </figure>
+
   <p class="section-num">04</p>
   <h2 class="section-title">Verify the Marks Land <span class="safe-badge">Safe to Run</span></h2>
   <p class="section-thesis"><em>Every stage has a counter. Walk them in order — mangle hits, the mark on the connection, the route chosen — and the break is always at one identifiable step.</em></p>
@@ -230,6 +267,8 @@ add chain=srcnat out-interface=ISP-B-link action=masquerade</span>
 <span class="pc">/ip route print where routing-table=via-ISP-A</span>
 <span class="cmt"># From a marked host, a traceroute should exit the intended WAN gateway.</span></pre>
   </div>
+
+  <p class="wb-only">Verification is a counter walk, read fastest as text: <code>/ip firewall mangle print stats</code> for rule hits, <code>/ip firewall connection print</code> to watch the mark stick, then <code>/routing rule print</code> and <code>/ip route print where routing-table=…</code> for the chosen path. WinBox shows the same counters per row — but the ordered walk, top to bottom, tells you which step broke faster than clicking through four windows.</p>
   <table class="cheat">
     <thead><tr><th>Symptom</th><th>Where to look</th></tr></thead>
     <tbody>
