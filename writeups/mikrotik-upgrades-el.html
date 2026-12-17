@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -166,6 +180,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Διαλεξε το Channel, Ελεγξε για Updates</h2>
   <p class="section-thesis"><em>Το RouterOS έχει release channels φθίνοντος συντηρητισμού. Οι production edge routers ανήκουν στο <code>stable</code>· μόνο lab gear θα έπρεπε ποτέ να βλέπει <code>testing</code>. Τα μακροπρόθεσμα deployments μπορούν να κλειδωθούν στο <code>long-term</code> μόνο για διορθώσεις.</em></p>
@@ -180,6 +202,11 @@
 # 'long-term' αν θες μόνο backported διορθώσεις, χωρίς νέα features.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-upgrades/ui-check.webp" type="image/webp"><img src="assets/mikrotik-upgrades/ui-check.png" alt="Check For Updates dialog: channel stable, installed 7.24.4, latest 7.25.3, with the changelog." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Packages → Check For Updates: το channel, η σύγκριση installed-vs-latest (7.24.4 → 7.25.3 εδώ) και το changelog — το GUI αντίστοιχο του check-for-updates. Το Download το κατεβάζει· το Download&Install κάνει reboot μέσα σε αυτό.</figcaption>
+  </figure>
+
   <p class="section-num">02</p>
   <h2 class="section-title">Καν' το Backup Πρωτα — και τα Δυο Ειδη</h2>
   <p class="section-thesis"><em>Πάρε και ένα binary backup (επαναφέρει το ακριβές box, ίδιο μοντέλο) και ένα text export (φορητό, diff-able, επιβιώνει σε αλλαγή μοντέλου). Τράβηξέ τα από τον router πριν αγγίξεις οτιδήποτε.</em></p>
@@ -190,6 +217,8 @@
 <span class="cmt"># Αντέγραψε ΚΑΙ ΤΑ ΔΥΟ από το box (drag-out στα WinBox Files, ή scp) — ένα backup
 # που υπάρχει μόνο στον router που πρόκειται να κάνεις reboot δεν είναι backup.</span></pre>
   </div>
+
+  <p class="wb-only">Κράτα backup πρώτα, και τα δύο είδη, πριν αγγίξεις έκδοση: binary <code>/system backup save</code> (ακριβές, κρυπτογράφησέ το) και text <code>/export show-sensitive</code> (φορητό και diff-able). Το WinBox έχει pane Backup/Restore στο <strong>Files</strong> — το <a href="mikrotik-backup-el.html">post για backup</a> το δείχνει — αλλά οι δύο εντολές είναι πιο γρήγορες και scriptable.</p>
 
   <p class="section-num">03</p>
   <h2 class="section-title">Το Upgrade Δυο Μερων <span class="danger-badge">Κανει Reboot</span></h2>
@@ -207,6 +236,11 @@
 <span class="pc">&gt;</span> <span class="out">/system routerboard upgrade</span>
 <span class="pc">&gt;</span> <span class="out">/system reboot</span>                     <span class="cmt"># το firmware ισχύει μόνο μετά από αυτό το reboot</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-upgrades/ui-packages.webp" type="image/webp"><img src="assets/mikrotik-upgrades/ui-packages.png" alt="Packages window: the bundled routeros package installed, plus the optional package catalog." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Packages: το RouterOS v7 έρχεται ως ένα bundled routeros package (installed), μαζί με τον κατάλογο προαιρετικών πακέτων. Το Downgrade και το Check Installation είναι στο panel Actions δεξιά.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — <code>current-firmware</code> ≠ <code>upgrade-firmware</code> Σημαινει Δεν Τελειωσες</span>
     <p>Μετά το upgrade του OS, το <code>/system routerboard print</code> δείχνει ότι τα δύο πεδία firmware διαφωνούν — αυτό είναι το RouterOS που σου λέει ότι νεότερο firmware είναι <em>staged αλλά όχι εφαρμοσμένο</em>. Ισχύει μόνο μετά το <code>routerboard upgrade</code> <strong>και</strong> ένα reboot. Fleets που κάνουν upgrade μόνο το OS για χρόνια κουβαλούν firmware από όταν ξεπακετάρτηκαν, χάνοντας διορθώσεις χαμηλού επιπέδου. Κάν' το το δεύτερο μισό του checklist σου, κάθε φορά.</p>
@@ -226,6 +260,8 @@
 <span class="cmt"># Αν ένα upgrade αφήσει ποτέ ένα box απρόσιτο, το Netinstall το ξανακάνει flash
 # από ένα PC — το απόλυτο rollback. Κράτα πρόχειρο το .npk για το μοντέλο σου.</span></pre>
   </div>
+
+  <p class="wb-only">Το δεύτερο μισό — RouterBOARD firmware (<code>/system routerboard upgrade</code>, μετά άλλο ένα reboot) — δεν έχει βήμα WinBox σε cloud router: το CHR δεν έχει RouterBOARD, οπότε το <strong>System → RouterBOARD</strong> το δηλώνει καθαρά. Σε πραγματικό hardware είναι μία γραμμή και ένα reboot <em>μετά</em> τα πακέτα. Το rollback είναι το <strong>Downgrade</strong> στο παράθυρο Packages παραπάνω (ή <code>/system package downgrade</code>)· το κλάδεμα αχρησιμοποίητων πακέτων είναι συνήθεια RouterBOARD — μια bundled CHR εικόνα δεν έχει τι να κόψει.</p>
 
   <div class="takeaways">
     <p class="takeaways-title">Βασικα Συμπερασματα</p>
