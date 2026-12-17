@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -221,6 +221,19 @@
     background: var(--card);
   }
   .diagram-wrap svg { display: block; width: 100%; height: auto; }
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
 
   /* ── IMAGES ──────────────────────────────────────────── */
   .hero-img {
@@ -305,6 +318,7 @@
   footer a:hover { color: var(--accent); }
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -385,6 +399,14 @@
   </div>
 
   <!-- ── SECTION 01 ── -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">How DST-NAT Works</h2>
   <p class="section-thesis"><em>Port forwarding is address rewriting — understand the two-rule model before touching the CLI.</em></p>
@@ -622,6 +644,11 @@
 # that should already exist in your default forward chain.
 # Place this rule ABOVE any generic drop rules in the forward chain.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-port-forwarding/ui-dstnat.webp" type="image/webp"><img src="assets/mikrotik-port-forwarding/ui-dstnat.png" alt="WinBox IP Firewall NAT tab: dstnat rules forwarding 8080, a camera port range and RDP, plus a hairpin srcnat masquerade rule." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT — the dst-nat rules (8080→80, the camera port range, RDP restricted to one subnet) plus the hairpin srcnat rule at the bottom.</figcaption>
+  </figure>
 
   <h3 class="sub">Verify</h3>
 
@@ -861,6 +888,8 @@
 # Requires the router to have internet access (obviously).</span></pre>
   </div>
 
+  <p class="wb-only">IP Cloud lives under <strong>IP → Cloud</strong> in WinBox — tick <code>DDNS Enabled</code> and the router registers a <code>&lt;serial&gt;.sn.mynetname.net</code> name that always points at your current WAN IP. The screen also prints your public address, so it isn't shown here.</p>
+
   <h3 class="sub">DST-NAT Rule for Dynamic IP</h3>
   <p>With a dynamic IP, remove the <code>dst-address=</code> match. The rule now forwards based on interface and port only — correct behaviour, since you can't predict your next WAN IP.</p>
 
@@ -1035,6 +1064,8 @@
 # The RouterOS router needs a running Tailscale instance (container or node on LAN).</span></pre>
   </div>
 
+  <p class="wb-only">This workaround runs <em>off</em> the router — the Tailscale Funnel on the LAN host and the reverse proxy on the VPS. There's no RouterOS screen for it; WinBox only sees the normal outbound connection the tunnel rides on.</p>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Starlink Provides a Public IP on Some Business Plans</span>
     <p>Starlink Business (not residential) can provide a real static public IP as an add-on. If you're deploying for a hotel or villa on a Business plan, check your account — you may actually have a routable public IP and can use standard DST-NAT. Verify with <code>/ip address print</code>: if your WAN IP starts with <code>100.64</code>–<code>100.127</code>, you're behind CGNAT. Any other address is likely public (confirm with <a href="https://whatismyip.com" target="_blank">whatismyip.com</a> — compare to what RouterOS shows).</p>
@@ -1108,6 +1139,11 @@
 # The accept rule for this port must still follow.
 # Filter log entries: /log print where message~"FWD-HIT"</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-port-forwarding/ui-filter.webp" type="image/webp"><img src="assets/mikrotik-port-forwarding/ui-filter.png" alt="WinBox IP Firewall Filter Rules tab: a forward-chain accept, a rate-limit drop and a log rule for the forwarded port." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Filter Rules — accept the forwarded port, rate-limit new connections, then log the rest. Order matters: accept sits above the drop.</figcaption>
+  </figure>
 
   <div class="inline-img-wrap">
     <span class="inline-img-label">RouterOS — IP › Firewall › Filter Rules — forward chain (Winbox)</span>

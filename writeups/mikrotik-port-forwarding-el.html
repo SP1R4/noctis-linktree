@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -222,6 +222,19 @@
     background: var(--card);
   }
   .diagram-wrap svg { display: block; width: 100%; height: auto; }
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
 
   /* ── IMAGES ──────────────────────────────────────────── */
   .hero-img {
@@ -306,6 +319,7 @@
   footer a:hover { color: var(--accent); }
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -387,6 +401,14 @@
   </div>
 
   <!-- ── SECTION 01 ── -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Πως Δουλευει το DST-NAT</h2>
   <p class="section-thesis"><em>Το port forwarding είναι ξαναγράψιμο διεύθυνσης — κατάλαβε το μοντέλο δύο-κανόνων πριν αγγίξεις το CLI.</em></p>
@@ -624,6 +646,11 @@
 # που θα έπρεπε να υπάρχει ήδη στο default forward chain σου.
 # Βάλε αυτόν τον κανόνα ΠΑΝΩ από οποιονδήποτε γενικό κανόνα drop στο forward chain.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-port-forwarding/ui-dstnat.webp" type="image/webp"><img src="assets/mikrotik-port-forwarding/ui-dstnat.png" alt="WinBox IP Firewall NAT tab: dstnat rules forwarding 8080, a camera port range and RDP, plus a hairpin srcnat masquerade rule." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → NAT — οι dst-nat κανόνες (8080→80, το port range της κάμερας, RDP περιορισμένο σε ένα subnet) συν ο hairpin srcnat κανόνας κάτω.</figcaption>
+  </figure>
 
   <h3 class="sub">Επαληθευση</h3>
 
@@ -863,6 +890,8 @@
 # Απαιτεί ο router να έχει πρόσβαση στο internet (προφανώς).</span></pre>
   </div>
 
+  <p class="wb-only">Το IP Cloud βρίσκεται στο <strong>IP → Cloud</strong> στο WinBox — τσεκάρεις <code>DDNS Enabled</code> και ο router καταχωρεί όνομα <code>&lt;serial&gt;.sn.mynetname.net</code> που δείχνει πάντα στο τρέχον WAN IP σου. Η οθόνη δείχνει και τη δημόσια διεύθυνσή σου, γι' αυτό δεν φαίνεται εδώ.</p>
+
   <h3 class="sub">Κανονας DST-NAT για Δυναμικη IP</h3>
   <p>Με δυναμική IP, αφαίρεσε το match <code>dst-address=</code>. Ο κανόνας τώρα κάνει forward βάσει interface και θύρας μόνο — σωστή συμπεριφορά, αφού δεν μπορείς να προβλέψεις την επόμενη IP WAN σου.</p>
 
@@ -1037,6 +1066,8 @@
 # Ο router RouterOS χρειάζεται ένα instance Tailscale που τρέχει (container ή node στο LAN).</span></pre>
   </div>
 
+  <p class="wb-only">Αυτή η λύση τρέχει <em>εκτός</em> router — το Tailscale Funnel στον LAN host και ο reverse proxy στο VPS. Δεν υπάρχει οθόνη RouterOS γι' αυτό· το WinBox βλέπει μόνο την κανονική εξερχόμενη σύνδεση πάνω στην οποία πάει το tunnel.</p>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το Starlink Παρεχει Public IP σε Καποια Business Πλανα</span>
     <p>Το Starlink Business (όχι το οικιακό) μπορεί να παρέχει μια πραγματική static public IP σαν add-on. Αν κάνεις deploy για ξενοδοχείο ή βίλα σε Business πλάνο, έλεγξε τον λογαριασμό σου — μπορεί στην πραγματικότητα να έχεις μια routable public IP και να μπορείς να χρησιμοποιήσεις κανονικό DST-NAT. Επιβεβαίωσε με <code>/ip address print</code>: αν η IP WAN σου ξεκινά με <code>100.64</code>–<code>100.127</code>, είσαι πίσω από CGNAT. Οποιαδήποτε άλλη διεύθυνση είναι πιθανώς public (επιβεβαίωσε με το <a href="https://whatismyip.com" target="_blank">whatismyip.com</a> — σύγκρινε με ό,τι δείχνει το RouterOS).</p>
@@ -1110,6 +1141,11 @@
 # Ο κανόνας accept για αυτή τη θύρα πρέπει ακόμα να ακολουθεί.
 # Φίλτραρε καταχωρήσεις log: /log print where message~"FWD-HIT"</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-port-forwarding/ui-filter.webp" type="image/webp"><img src="assets/mikrotik-port-forwarding/ui-filter.png" alt="WinBox IP Firewall Filter Rules tab: a forward-chain accept, a rate-limit drop and a log rule for the forwarded port." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Filter Rules — accept τη forwarded θύρα, rate-limit στις νέες συνδέσεις, μετά log. Η σειρά μετράει: το accept είναι πάνω από το drop.</figcaption>
+  </figure>
 
   <div class="inline-img-wrap">
     <span class="inline-img-label">RouterOS — IP › Firewall › Filter Rules — forward chain (Winbox)</span>
