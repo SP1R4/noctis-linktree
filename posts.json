@@ -2749,7 +2749,7 @@
     "series": "mikrotik-routeros",
     "series_name": "MikroTik RouterOS Fundamentals",
     "series_order": 9,
-    "reading_time": 9,
+    "reading_time": 10,
     "title_el": "WireGuard σε MikroTik",
     "description_el": "WireGuard σε RouterOS 7 από το μηδέν — πρόσβαση road-warrior για τηλέφωνο και laptop, ένα tunnel site-to-site ανάμεσα σε γραφεία, η λογική allowed-address που όλοι κάνουν λάθος, και το κόλπο keepalive για peers πίσω από NAT.",
     "html_el": "writeups/mikrotik-wireguard-el.html",
