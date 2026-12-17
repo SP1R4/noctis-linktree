@@ -1787,7 +1787,7 @@
       "routing"
     ],
     "html": "writeups/mikrotik-vrrp.html",
-    "reading_time": 5,
+    "reading_time": 6,
     "title_el": "MikroTik: VRRP First-Hop Redundancy",
     "description_el": "Δύο boxes RouterOS, ένα εικονικό gateway — VRRP ώστε το LAN να κρατά το default gateway του όταν πεθαίνει ένας router, με priorities, preemption, και το κόλπο interface-tracking που κάνει failover σε νεκρό WAN, όχι μόνο σε νεκρό router.",
     "html_el": "writeups/mikrotik-vrrp-el.html"
