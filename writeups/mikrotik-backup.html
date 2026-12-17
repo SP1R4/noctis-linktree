@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -73,6 +73,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   .wb4-wrap{margin:1.4rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);}
   .wb4-path{background:var(--head);color:#fff;font-family:var(--font-mono);font-size:.72rem;padding:.4rem 1rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;}
   .wb4-path span.sep{color:#888880;}
@@ -99,6 +112,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -214,6 +228,14 @@
   </div>
 
   <!-- 01 -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Export vs Binary — When to Use Which</h2>
   <p class="section-thesis"><em>They are not alternatives — they serve different purposes and you should run both regularly.</em></p>
@@ -269,64 +291,10 @@
  0 Hotel-01-backup.rsc   .rsc  48KiB   may/02 02:00:01</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-    <div class="wb4-path">Files <span class="sep">›</span> <span class="active">download .rsc file</span></div>
-    <svg viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-      <defs><style>
-        .w4bg{fill:#1e1e1e}.w4hdr{fill:#2a2a2a}.w4sb{fill:#252525}.w4work{fill:#eae8e3}
-        .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}.w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-        .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-        .wbm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-        .wbma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-        .wbt{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-        .wbs{font-family:'Barlow',sans-serif;font-size:8px;fill:#888880}
-      </style></defs>
-      <rect width="680" height="180" class="w4bg"/>
-      <rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-      <text x="10" y="16" style="font-family:'Inter',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  Files</text>
-      <circle cx="672" cy="12" r="5" fill="#c63d1f"/>
-      <rect x="0" y="24" width="138" height="156" class="w4sb"/>
-      <text x="12" y="42" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Interfaces</text>
-      <text x="12" y="58" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">IP</text>
-      <text x="12" y="74" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">System</text>
-      <rect x="0" y="78" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/>
-      <rect x="0" y="78" width="3" height="16" fill="#c63d1f"/>
-      <text x="12" y="90" style="font-family:'Inter',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Files</text>
-      <rect x="138" y="24" width="542" height="156" class="w4work"/>
-      <rect x="138" y="24" width="542" height="26" fill="#dddbd5"/>
-      <rect x="144" y="29" width="52" height="16" fill="#3a3a3a" rx="3" stroke="#555" stroke-width=".5"/>
-      <text x="170" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#eae8e3;text-anchor:middle;">↑ Upload</text>
-      <rect x="202" y="29" width="60" height="16" fill="#c63d1f" rx="3"/>
-      <text x="232" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;">↓ Download</text>
-      <rect x="138" y="50" width="542" height="13" fill="#c8c5be"/>
-      <text x="144" y="60" class="wbs" style="font-weight:700;">NAME                         TYPE   SIZE      DATE</text>
-      <!-- .rsc file highlighted -->
-      <rect x="138" y="63" width="542" height="16" class="w4hl"/>
-      <text x="144" y="74" class="wbma" style="font-weight:600;">Hotel-01-backup.rsc</text>
-      <text x="320" y="74" class="wbm">.rsc</text>
-      <text x="380" y="74" class="wbm">48.2 KiB</text>
-      <text x="460" y="74" class="wbm">may/02 02:00:01</text>
-      <!-- .backup file -->
-      <rect x="138" y="79" width="542" height="16" style="fill:#3a5a78;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-      <text x="144" y="90" class="wbm" style="fill:#3a5a78;">Hotel-01.backup</text>
-      <text x="320" y="90" class="wbm">.backup</text>
-      <text x="380" y="90" class="wbm">2.1 MiB</text>
-      <text x="460" y="90" class="wbm">may/01 02:00:08</text>
-      <!-- packages -->
-      <rect x="138" y="95" width="542" height="16" class="w4rowh"/>
-      <text x="144" y="106" class="wbm" style="fill:#888880;">routeros-7.15-arm.npk</text>
-      <text x="320" y="106" class="wbm" style="fill:#888880;">.npk</text>
-      <text x="380" y="106" class="wbm" style="fill:#888880;">14.2 MiB</text>
-      <!-- download hint -->
-      <rect x="144" y="120" width="528" height="34" fill="#dddbd5" rx="3" stroke="#c8c5be" stroke-width=".5"/>
-      <text x="154" y="132" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#1a1a18;font-weight:700;">Download a backup file to your laptop</text>
-      <text x="154" y="144" class="wbs">Select the .rsc or .backup file → click Download button → save to your laptop.</text>
-      <text x="154" y="155" class="wbs">You can also drag files from Winbox Files panel to your desktop on Windows/macOS.</text>
-      <rect x="138" y="162" width="542" height="18" fill="#dddbd5"/>
-      <text x="144" y="173" class="wbs">Files panel  ·  select file → Download to save locally  ·  Upload to push a restore file to the router</text>
-    </svg>
-    <div class="wb4-caption">Files panel in Winbox 4.1. Select the <code>.rsc</code> or <code>.backup</code> file and click <strong>Download</strong> to save to your laptop. You can also drag files directly from this panel to your desktop. Use Upload to push a restore file back to the router.</div>
-  </div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-backup/ui-files.webp" type="image/webp"><img src="assets/mikrotik-backup/ui-files.png" alt="WinBox Files window listing nightly-config.rsc and nightly-full.backup, with Backup, Restore, Upload and Download in the Actions panel." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Files — the .rsc export and the .backup sit side by side; the Actions panel on the right carries Backup, Restore, Upload and Download. Select a file to download it off the router.</figcaption>
+  </figure>
 
   <h3 class="sub">Restore from Export</h3>
 
@@ -383,64 +351,7 @@
 <span class="cmt"># Or in Winbox 4.1:</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-    <div class="wb4-path">System <span class="sep">›</span> Backup <span class="sep">›</span> <span class="active">Save / Restore</span></div>
-    <svg viewBox="0 0 680 175" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-      <defs><style>
-        .w4bg{fill:#1e1e1e}.w4hdr{fill:#2a2a2a}.w4sb{fill:#252525}.w4work{fill:#eae8e3}
-        .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}.w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-        .wbm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-        .wbma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-        .wbt{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-        .wbs{font-family:'Barlow',sans-serif;font-size:8px;fill:#888880}
-      </style></defs>
-      <rect width="680" height="175" class="w4bg"/>
-      <rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-      <text x="10" y="16" style="font-family:'Inter',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  System › Backup</text>
-      <circle cx="672" cy="12" r="5" fill="#c63d1f"/>
-      <rect x="0" y="24" width="138" height="151" class="w4sb"/>
-      <text x="12" y="42" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Identity</text>
-      <rect x="0" y="46" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/>
-      <rect x="0" y="46" width="3" height="16" fill="#c63d1f"/>
-      <text x="12" y="58" style="font-family:'Inter',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Backup</text>
-      <text x="12" y="74" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Packages</text>
-      <text x="12" y="90" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Reboot</text>
-      <rect x="138" y="24" width="542" height="151" class="w4work"/>
-      <!-- Save section -->
-      <rect x="144" y="30" width="255" height="85" class="w4form" rx="3"/>
-      <rect x="144" y="30" width="255" height="16" fill="#1a1a18" rx="3"/>
-      <rect x="144" y="38" width="255" height="8" fill="#1a1a18"/>
-      <text x="154" y="41" style="font-family:'Inter',sans-serif;font-size:8.5px;font-weight:600;fill:#eae8e3;">Save Backup</text>
-      <text x="154" y="60" class="wbt">Name</text>
-      <rect x="200" y="51" width="190" height="13" class="w4inp" rx="2"/>
-      <text x="206" y="61" class="wbma">Hotel-01</text>
-      <text x="154" y="78" class="wbt">Password</text>
-      <rect x="200" y="69" width="190" height="13" class="w4inp" rx="2"/>
-      <text x="206" y="79" class="wbs">leave blank = unencrypted</text>
-      <rect x="340" y="96" width="46" height="13" fill="#c63d1f" rx="2"/>
-      <text x="363" y="106" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Save</text>
-      <!-- Restore section -->
-      <rect x="415" y="30" width="255" height="85" class="w4form" rx="3"/>
-      <rect x="415" y="30" width="255" height="16" fill="#3a5a78" rx="3"/>
-      <rect x="415" y="38" width="255" height="8" fill="#3a5a78"/>
-      <text x="425" y="41" style="font-family:'Inter',sans-serif;font-size:8.5px;font-weight:600;fill:#eae8e3;">Restore Backup</text>
-      <text x="425" y="60" class="wbt">File</text>
-      <rect x="467" y="51" width="190" height="13" class="w4inp" rx="2"/>
-      <text x="473" y="61" class="wbm">Hotel-01.backup  ▾</text>
-      <text x="425" y="78" class="wbt">Password</text>
-      <rect x="467" y="69" width="190" height="13" class="w4inp" rx="2"/>
-      <text x="473" y="79" class="wbs">if encrypted</text>
-      <rect x="560" y="96" width="62" height="13" fill="#3a5a78" rx="2"/>
-      <text x="591" y="106" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Restore</text>
-      <!-- warning -->
-      <rect x="144" y="122" width="528" height="28" fill="#c08020" fill-opacity=".1" stroke="#c08020" stroke-width=".5" rx="3"/>
-      <text x="154" y="134" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#c08020;font-weight:600;">⚠ Restore will reboot the router immediately — all unsaved changes are lost</text>
-      <text x="154" y="146" class="wbs" style="fill:#555550;">Upload the .backup file via Files panel first if it's not already on the router's flash storage</text>
-      <rect x="138" y="157" width="542" height="18" fill="#dddbd5"/>
-      <text x="144" y="167" class="wbs">System › Backup  ·  Save: creates .backup on flash  ·  Restore: reloads saved state and reboots</text>
-    </svg>
-    <div class="wb4-caption">System › Backup. Save creates a <code>.backup</code> file on flash. Set a password for encrypted backups stored offsite. Restore loads the file and immediately reboots — upload the file via Files panel first if it's not already on the router.</div>
-  </div>
+  <p class="wb-only">Binary backup is the same Files window shown above — the <strong>Backup</strong> and <strong>Restore</strong> buttons in its Actions panel. Backup writes an encrypted <code>.backup</code> of the entire state; Restore reads one back (same RouterOS version and model only). There is no separate "System → Backup" menu.</p>
 
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Binary Backup Is Version-Sensitive</span>
