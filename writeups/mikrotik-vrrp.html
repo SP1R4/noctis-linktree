@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -217,6 +231,14 @@
     </svg>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">The Two Routers</h2>
   <p class="section-thesis"><em>Same VRID, same virtual IP, different priorities. The higher priority is master. The virtual IP goes on the VRRP interface, not the physical one.</em></p>
@@ -229,6 +251,11 @@
 <span class="cmt"># Router A's own management address stays on the bridge itself:</span>
 <span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.2/24 interface=bridge</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vrrp/ui-vrrp.webp" type="image/webp"><img src="assets/mikrotik-vrrp/ui-vrrp.png" alt="Interfaces VRRP tab: the vrrp-lan instance, VRID 10, priority 200, Running + Master." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Interfaces → VRRP: the vrrp-lan instance on the bridge — VRID 10, priority 200. The RM flag is Running + Master: with no higher-priority peer advertising, this box owns the virtual gateway. Its virtual MAC 00:00:5E:00:01:0A is derived from the VRID and is identical on both routers.</figcaption>
+  </figure>
   <div class="term-wrap">
     <span class="term-label">Router B (BACKUP · real .3) — identical, lower priority</span>
     <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-lan interface=bridge vrid=10 priority=100 version=3</span>
@@ -236,6 +263,8 @@
 <span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.3/24 interface=bridge</span>
 <span class="cmt"># Clients set their gateway to 10.10.0.1 and never care which router owns it.</span></pre>
   </div>
+
+  <p class="wb-only">Router B is this same window on a second box: same <strong>VRID 10</strong>, same shared IP on its own vrrp-lan, but <strong>priority 100</strong> and its real address <code>.3</code> on the bridge. One lab router can't show both halves — the <em>pair</em> is what makes it redundant. Mismatch the VRID and both routers think they're master, both answering for <code>.1</code>; put the shared address only on vrrp-lan, never the physical bridge, or you defeat the whole mechanism.</p>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Same VRID on the Segment, and Only One VIP Owner</span>
     <p>Both routers must share the <strong>same <code>vrid</code></strong> — it's how they recognise each other's advertisements and derive the identical virtual MAC (<code>00:00:5E:00:01:0A</code> for VRID 10). Mismatched VRIDs means two routers both think they're master, both answering for <code>.1</code> — a duplicate-IP nightmare. Also put the shared address <em>only</em> on the <code>vrrp-lan</code> interface; if you accidentally add <code>.1</code> to the physical bridge too, you've defeated the whole mechanism.</p>
@@ -256,6 +285,8 @@
 <span class="cmt"># Test: disable vrrp on A and watch B flip to master within ~1s.</span></pre>
   </div>
 
+  <p class="wb-only">Mastership is read with <code>/interface vrrp monitor vrrp-lan</code>; <em>preemption-mode</em> (on by default — a recovered higher-priority router reclaims master) is set with <code>/interface vrrp set</code>, not a default WinBox column. Turn it off to avoid a second brief blip when the preferred router comes back online.</p>
+
   <p class="section-num">03</p>
   <h2 class="section-title">Fail Over on a Dead WAN, Not Just a Dead Router</h2>
   <p class="section-thesis"><em>Plain VRRP only reacts when the master stops advertising — i.e. the router itself dies. But if the master is alive with a dead uplink, it happily keeps mastership and blackholes the LAN. You have to teach it to demote itself.</em></p>
@@ -269,6 +300,11 @@
 <span class="cmt"># Now a live-router/dead-WAN failure demotes the master and the LAN
 # follows the working uplink. Pairs with dual-WAN routing failover.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vrrp/ui-netwatch.webp" type="image/webp"><img src="assets/mikrotik-vrrp/ui-netwatch.png" alt="Tools Netwatch: a probe to 1.1.1.1 through the WAN that scripts the VRRP priority." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Tools → Netwatch: a probe to an off-net target (1.1.1.1) through the WAN. Its down-script drops this router's VRRP priority below the backup, so a live-router/dead-WAN box demotes itself; the up-script restores it. Plain VRRP only sees a dead router — this makes the LAN follow a dead uplink too.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Keep the Two Routers' Configs in Lockstep</span>
     <p>VRRP protects the gateway, but the backup is only useful if it can actually route what the master did — same NAT, same firewall, same static routes, same DHCP options. The classic outage is a failover onto a backup that was never kept current. Treat the pair as one unit: change both together, and consider driving both from the same template in <a href="mikrotik-fleet.html">fleet management</a>. This is exactly the discipline the <a href="cisco-field-hotel.html">hotel field build</a> leaned on.</p>

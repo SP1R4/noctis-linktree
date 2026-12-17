@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -166,6 +180,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Οι Δυο Routers</h2>
   <p class="section-thesis"><em>Ίδιο VRID, ίδιο εικονικό IP, διαφορετικές priorities. Η υψηλότερη priority είναι master. Το εικονικό IP μπαίνει στο interface VRRP, όχι στο φυσικό.</em></p>
@@ -178,6 +200,11 @@
 <span class="cmt"># Η δική του διεύθυνση management του Router A μένει στο ίδιο το bridge:</span>
 <span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.2/24 interface=bridge</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vrrp/ui-vrrp.webp" type="image/webp"><img src="assets/mikrotik-vrrp/ui-vrrp.png" alt="Interfaces VRRP tab: the vrrp-lan instance, VRID 10, priority 200, Running + Master." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Interfaces → VRRP: το instance vrrp-lan στο bridge — VRID 10, priority 200. Το flag RM είναι Running + Master: χωρίς peer υψηλότερης προτεραιότητας να διαφημίζει, αυτό το κουτί κατέχει το virtual gateway. Το virtual MAC 00:00:5E:00:01:0A παράγεται από το VRID και είναι ίδιο και στους δύο routers.</figcaption>
+  </figure>
   <div class="term-wrap">
     <span class="term-label">Router B (BACKUP · πραγματικο .3) — πανομοιοτυπο, χαμηλοτερη priority</span>
     <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-lan interface=bridge vrid=10 priority=100 version=3</span>
@@ -185,6 +212,8 @@
 <span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.3/24 interface=bridge</span>
 <span class="cmt"># Οι clients βάζουν το gateway τους στο 10.10.0.1 και ποτέ δεν νοιάζονται ποιος router το κατέχει.</span></pre>
   </div>
+
+  <p class="wb-only">Ο Router B είναι το ίδιο παράθυρο σε ένα δεύτερο κουτί: ίδιο <strong>VRID 10</strong>, ίδιο shared IP στο δικό του vrrp-lan, αλλά <strong>priority 100</strong> και η πραγματική του διεύθυνση <code>.3</code> στο bridge. Ένας lab router δεν δείχνει και τα δύο μισά — το <em>ζεύγος</em> είναι που το κάνει redundant. Λάθος VRID και οι δύο νομίζουν πως είναι master, και οι δύο απαντούν για το <code>.1</code>· βάλε το shared address μόνο στο vrrp-lan, ποτέ στο φυσικό bridge, αλλιώς ακυρώνεις όλο τον μηχανισμό.</p>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Ιδιο VRID στο Segment, και Μονο Ενας Κατοχος VIP</span>
     <p>Και οι δύο routers πρέπει να μοιράζονται το <strong>ίδιο <code>vrid</code></strong> — έτσι αναγνωρίζουν τις διαφημίσεις ο ένας του άλλου και παράγουν το πανομοιότυπο εικονικό MAC (<code>00:00:5E:00:01:0A</code> για VRID 10). VRID που δεν ταιριάζουν σημαίνει δύο routers που νομίζουν και οι δύο ότι είναι master, απαντώντας και οι δύο για το <code>.1</code> — ένας εφιάλτης διπλού IP. Επίσης βάλε την κοινή διεύθυνση <em>μόνο</em> στο interface <code>vrrp-lan</code>· αν κατά λάθος προσθέσεις το <code>.1</code> και στο φυσικό bridge, έχεις ακυρώσει όλο τον μηχανισμό.</p>
@@ -205,6 +234,8 @@
 <span class="cmt"># Τεστ: απενεργοποίησε vrrp στο A και δες το B να γίνεται master μέσα σε ~1s.</span></pre>
   </div>
 
+  <p class="wb-only">Το mastership διαβάζεται με <code>/interface vrrp monitor vrrp-lan</code>· το <em>preemption-mode</em> (ανοιχτό by default — ένας router υψηλότερης προτεραιότητας που επανήλθε ξαναπαίρνει το master) ορίζεται με <code>/interface vrrp set</code>, όχι default στήλη WinBox. Κλείσ' το για να αποφύγεις ένα δεύτερο σύντομο blip όταν ο προτιμώμενος router επανέλθει.</p>
+
   <p class="section-num">03</p>
   <h2 class="section-title">Κανε Failover σε Νεκρο WAN, Οχι Μονο Νεκρο Router</h2>
   <p class="section-thesis"><em>Το απλό VRRP αντιδρά μόνο όταν ο master σταματά να διαφημίζει — δηλαδή όταν πεθαίνει ο ίδιος ο router. Αλλά αν ο master είναι ζωντανός με νεκρό uplink, κρατά ευχαρίστως τον ρόλο master και ρίχνει το LAN σε blackhole. Πρέπει να τον διδάξεις να υποβιβάζεται μόνος του.</em></p>
@@ -218,6 +249,11 @@
 <span class="cmt"># Τώρα μια αστοχία ζωντανός-router/νεκρό-WAN υποβιβάζει τον master και το LAN
 # ακολουθεί το uplink που δουλεύει. Ταιριάζει με failover routing dual-WAN.</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vrrp/ui-netwatch.webp" type="image/webp"><img src="assets/mikrotik-vrrp/ui-netwatch.png" alt="Tools Netwatch: a probe to 1.1.1.1 through the WAN that scripts the VRRP priority." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Tools → Netwatch: ένα probe σε στόχο εκτός δικτύου (1.1.1.1) μέσω του WAN. Το down-script ρίχνει την προτεραιότητα VRRP αυτού του router κάτω από το backup, ώστε ένα κουτί με ζωντανό router/νεκρό WAN να υποβαθμίζεται· το up-script την επαναφέρει. Το σκέτο VRRP βλέπει μόνο νεκρό router — αυτό κάνει το LAN να ακολουθεί και ένα νεκρό uplink.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Κρατα τα Configs των Δυο Routers σε Απολυτο Συγχρονισμο</span>
     <p>Το VRRP προστατεύει το gateway, αλλά ο backup είναι χρήσιμος μόνο αν μπορεί πραγματικά να κάνει route ό,τι έκανε ο master — ίδιο NAT, ίδιο firewall, ίδια static routes, ίδιες επιλογές DHCP. Το κλασικό outage είναι ένα failover σε έναν backup που ποτέ δεν κρατήθηκε ενημερωμένος. Αντιμετώπισε το ζευγάρι ως μία μονάδα: άλλαξε και τα δύο μαζί, και σκέψου να τα οδηγείς και τα δύο από το ίδιο template στο <a href="mikrotik-fleet.html">διαχειριση fleet</a>. Αυτή είναι ακριβώς η πειθαρχία στην οποία στηρίχθηκε το <a href="cisco-field-hotel.html">field build ξενοδοχείου</a>.</p>
