@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   /* WB4 */
   .wb4-wrap{margin:1.4rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);}
   .wb4-path{background:var(--head);color:#fff;font-family:var(--font-mono);font-size:.72rem;padding:.4rem 1rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;}
@@ -107,6 +120,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -214,6 +228,14 @@
   </div>
 
   <!-- 01 -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Ανοιγοντας το Τερματικο</h2>
   <p class="section-thesis"><em>Δύο τρόποι να μπεις — SSH από το μηχάνημά σου, ή το ενσωματωμένο terminal στο Winbox 4.1. Και τα δύο σου δίνουν το ίδιο shell RouterOS.</em></p>
@@ -221,49 +243,10 @@
   <h3 class="sub">Μεθοδος Α — Ενσωματωμενο Τερματικο Winbox 4.1</h3>
   <p>Το ευκολότερο σημείο εκκίνησης. Άνοιξε το Winbox 4.1, συνδέσου στον router σου, μετά κάνε κλικ στο <strong>New Terminal</strong> στο πάνω toolbar. Ένα panel terminal ανοίγει μέσα στο παράθυρο του Winbox. Είσαι ήδη συνδεδεμένος — δεν χρειάζεται setup SSH.</p>
 
-  <div class="wb4-wrap">
-    <div class="wb4-path">Tools <span class="sep">›</span> <span class="active">New Terminal</span></div>
-    <svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-      <defs><style>
-        .w4bg{fill:#1e1e1e}.w4hdr{fill:#2a2a2a}.w4sb{fill:#252525}.w4work{fill:#eae8e3}
-        .w4term{fill:#1a1a18}.w4btn{fill:#333;stroke:#444;stroke-width:.5}
-        .w4t{font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#eae8e3}
-        .w4ts{font-family:'Inter','Barlow',sans-serif;font-size:8px;fill:#888880}
-        .w4tm{font-family:'JetBrains Mono',monospace;font-size:9px;fill:#aaa}
-      </style></defs>
-      <rect width="680" height="200" class="w4bg"/>
-      <rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-      <text x="10" y="16" style="font-family:'Inter',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  admin@192.168.88.1</text>
-      <!-- top toolbar -->
-      <rect x="0" y="24" width="680" height="26" fill="#252525"/>
-      <rect x="6" y="28" width="66" height="18" fill="#3a3a3a" rx="3" stroke="#555" stroke-width=".5"/>
-      <text x="39" y="40" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#eae8e3;text-anchor:middle;">Safe Mode</text>
-      <rect x="78" y="28" width="88" height="18" fill="#c63d1f" rx="3"/>
-      <text x="122" y="40" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#fff;text-anchor:middle;font-weight:600;">▶ New Terminal</text>
-      <rect x="172" y="28" width="52" height="18" fill="#3a3a3a" rx="3" stroke="#555" stroke-width=".5"/>
-      <text x="198" y="40" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#eae8e3;text-anchor:middle;">Scripts</text>
-      <!-- sidebar -->
-      <rect x="0" y="50" width="138" height="150" class="w4sb"/>
-      <text x="12" y="68" style="font-family:'Inter',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Bridge</text>
-      <text x="12" y="84" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Interfaces</text>
-      <text x="12" y="100" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">IP</text>
-      <text x="12" y="116" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Routing</text>
-      <text x="12" y="132" style="font-family:'Inter',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-      <!-- terminal panel -->
-      <rect x="138" y="50" width="542" height="150" class="w4term"/>
-      <rect x="138" y="50" width="542" height="16" fill="#111"/>
-      <text x="148" y="61" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555;">Terminal  ×</text>
-      <!-- terminal content -->
-      <text x="148" y="82" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#558840;">  MMM      MMM       KKK                          TTTTTTTTTTT      KKK</text>
-      <text x="148" y="95" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#558840;">  MMMM    MMMM       KKK                          TTTTTTTTTTT      KKK</text>
-      <text x="148" y="108" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#558840;">  MMM MMMM MMM  iii  KKK  KKK  rrrrr   oooooo        TTT       iii  KKK  KKK</text>
-      <text x="148" y="121" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#aaa;">RouterOS 7.15 (c) 1999-2026       https://www.mikrotik.com/</text>
-      <text x="148" y="134" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#aaa;">Press F1 for help</text>
-      <text x="148" y="150" style="font-family:'JetBrains Mono',monospace;font-size:9px;fill:#c63d1f;">[admin@MikroTik] &gt; <tspan fill="#eae8e3">▌</tspan></text>
-      <text x="148" y="165" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555;">↑↓ ιστορικο  Tab autocomplete  F1 βοηθεια  Ctrl+C ακυρωση</text>
-    </svg>
-    <div class="wb4-caption">Winbox 4.1 → κάνε κλικ στο <strong>New Terminal</strong> στο πάνω toolbar. Το panel terminal ανοίγει στα δεξιά. Το logo του MikroTik εμφανίζεται, μετά το prompt. Είσαι μέσα.</div>
-  </div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-terminal/ui-newterminal.webp" type="image/webp"><img src="assets/mikrotik-terminal/ui-newterminal.png" alt="WinBox with New Terminal open: the MikroTik RouterOS banner, version line, and the [admin@MikroTik] prompt." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Files → New Terminal (ή μια SSH σύνδεση) ανοίγει το prompt του RouterOS — το banner, η έκδοση, και το [admin@router] > όπου πληκτρολογείται κάθε εντολή αυτού του post.</figcaption>
+  </figure>
 
   <h3 class="sub">Μεθοδος Β — SSH απο το Μηχανημα σου</h3>
   <p>Το SSH σου δίνει το ίδιο shell αλλά από οποιαδήποτε συσκευή στο δίκτυο — ή απομακρυσμένα μέσω Tailscale. Το RouterOS τρέχει έναν server SSH στη θύρα 22 by default.</p>
@@ -282,6 +265,8 @@
 
 <span class="pc">[admin@MikroTik] ></span> <span class="cmt">  ← τώρα είσαι μέσα στο shell του RouterOS</span></pre>
   </div>
+
+  <p class="wb-only">Από δω και πέρα, όλα γίνονται σε αυτό το prompt — η μόνη δουλειά του WinBox είναι να το ανοίξει (το <strong>New Terminal</strong> στο μενού, παραπάνω). Γύρνα πίσω στο <strong>Terminal</strong> για να διαβάσεις τις ίδιες τις εντολές· δεν υπάρχει clickable dialog για autocomplete, pipes ή <code>:global</code> μεταβλητές.</p>
 
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το SSH Δεν Συνδεεται;</span>
