@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -205,6 +219,14 @@
   </div>
 
   <!-- 01 -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Η Πλευρα Server — Ενα Interface, Για Παντα</h2>
   <p class="section-thesis"><em>Ο router του γραφείου παίρνει ένα interface wg0, μια διεύθυνση, ένα listening port, και έναν κανόνα firewall. Αυτό το κομμάτι δεν αλλάζει ξανά, όσους peers κι αν προσθέσεις.</em></p>
@@ -228,6 +250,11 @@
 # οι χρήστες VPN μπορούν τώρα ό,τι μπορούν οι χρήστες LAN. Περιόρισέ το αν δεν πρέπει.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-wireguard/ui-interface.webp" type="image/webp"><img src="assets/mikrotik-wireguard/ui-interface.png" alt="WinBox WireGuard Interfaces tab: wg0 listening on 13231 with its auto-generated public key." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>WireGuard → Interfaces — το wg0 στη θύρα 13231. Το private key μένει κρυφό· το public key είναι το μόνο που χρειάζεται κάθε peer.</figcaption>
+  </figure>
+
   <div class="callout defender">
     <span class="callout-label">💡 Το Port Ειναι Αορατο Ετσι Κι Αλλιως</span>
     <p>Το WireGuard δεν απαντά σε unauthenticated πακέτα — ένας scanner που δοκιμάζει το UDP 13231 παίρνει την ίδια σιωπή με ένα κλειστό port. Δεν υπάρχει banner, κανένα handshake για fingerprint, τίποτα για να καταλογογραφήσει το Shodan. Γι' αυτό ο κανόνας accept παραπάνω είναι ασφαλές να μείνει ανοιχτός σε όλο το internet, και γι' αυτό το WireGuard δεν έχει αντίστοιχο του προβλήματος SSH brute-force από το οποίο υπερασπίζεται το <a href="mikrotik-firewall.html">post του firewall</a>: χωρίς έγκυρο κλειδί, η υπηρεσία ουσιαστικά δεν υπάρχει.</p>
@@ -248,6 +275,11 @@
 # Ένα κλεμμένο κλειδί laptop δεν μπορεί να μιμηθεί το υποκατάστημα ή άλλον χρήστη.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-wireguard/ui-peers.webp" type="image/webp"><img src="assets/mikrotik-wireguard/ui-peers.png" alt="WinBox WireGuard Peers tab: the office's peers on wg0 — branch, laptop and phone — each with its allowed-address." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>WireGuard → Peers — μία γραμμή ανά συσκευή. Το phone και το laptop έχουν από ένα /32· το branch φέρνει ολόκληρο subnet στο Allowed Address.</figcaption>
+  </figure>
+
   <div class="term-wrap">
     <span class="term-label">Τηλεφωνο / laptop — η πλευρα client της ιδιας συνομιλιας</span>
     <pre class="term"><span class="out">[Interface]
@@ -261,6 +293,8 @@ Endpoint   = office.example.gr:13231
 AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel: μόνο κίνηση δουλειάς</span>
 <span class="cmt"># AllowedIPs = 0.0.0.0/0                     ← full tunnel: ΤΑ ΠΑΝΤΑ μέσω γραφείου</span></span></pre>
   </div>
+
+  <p class="wb-only">Η πλευρά του client δεν είναι καν RouterOS — είναι ένα αρχείο <code>.conf</code> που επικολλάς στην εφαρμογή WireGuard στο κινητό ή το laptop. Μόνο τα public keys ταξιδεύουν· το private key δημιουργείται στη συσκευή και δεν φεύγει ποτέ.</p>
 
   <p>Πρόσεξε τη συμμετρία: στον client, το <code>AllowedIPs</code> είναι το ίδιο πεδίο διπλού ρόλου — είναι αυτό που το τηλέφωνο θα <em>κάνει route μέσα στο tunnel</em>. Απαρίθμησε τα subnets του γραφείου και παίρνεις split tunnel (κίνηση δουλειάς μέσω VPN, YouTube απευθείας)· απαρίθμησε <code>0.0.0.0/0</code> και η συσκευή στέλνει τα πάντα στο σπίτι — η κίνησή σου βγαίνει από το IP του γραφείου, που είναι επίσης το κλασικό setup «έμπιστο internet από εχθρικό Wi-Fi». Για να δουλέψει πραγματικά το full-tunnel, ο router του γραφείου πρέπει επίσης να κάνει masquerade το <code>10.99.0.0/24</code> προς το WAN του, ακριβώς όπως κάθε subnet LAN.</p>
 
@@ -291,6 +325,8 @@ AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel:
 <span class="out">Reply from 192.168.88.10: bytes=32 time=9ms TTL=126</span>   <span class="cmt">← δύο γραφεία, ένα δίκτυο</span></pre>
   </div>
 
+  <p class="wb-only">Στο WinBox το branch είναι απλώς άλλη μία γραμμή στη λίστα <strong>Peers</strong> παραπάνω — αλλά με ολόκληρο <code>/24</code> στο Allowed Address (<code>10.99.0.2/32, 192.168.20.0/24</code>) και <em>χωρίς</em> endpoint, αφού το office το μαθαίνει από τα keepalives του branch. Η αντίστοιχη στατική διαδρομή βρίσκεται στο <strong>IP → Routes</strong>.</p>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το persistent-keepalive Ειναι Υποχρεωτικο Πισω απο NAT</span>
     <p>Μόνο το υποκατάστημα καλεί προς τα έξω (ξέρει το endpoint του γραφείου· το γραφείο δεν έχει κανένα ρυθμισμένο για το υποκατάστημα — το μαθαίνει από εισερχόμενα πακέτα). Αν το υποκατάστημα κάθεται πίσω από CGNAT ή οποιονδήποτε οικιακό router, η αντιστοίχιση NAT <strong>λήγει μετά από ~30–180 δευτερόλεπτα σιωπής</strong> — και τότε το γραφείο δεν μπορεί να ξεκινήσει τίποτα: τα πακέτα προς το υποκατάστημα πεθαίνουν σε ένα NAT που έχει ξεχάσει την αντιστοίχιση. Το <code>persistent-keepalive=25s</code> κρατά την τρύπα ανοιχτή από μέσα. Κανόνας: η πλευρά με NAT/dynamic βάζει το endpoint <em>και</em> το keepalive· η static πλευρά δεν βάζει κανένα από τα δύο. Ξέχασέ το και παίρνεις το τρελαντικό «δουλεύει για ένα λεπτό αφού μας κάνει ping το υποκατάστημα, μετά κουφαίνεται».</p>
@@ -309,6 +345,8 @@ AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel:
     current-endpoint-address=203.0.113.47 current-endpoint-port=41922
     last-handshake=<span class="key">14s</span> rx=48.1MiB tx=512.3MiB</span></pre>
   </div>
+
+  <p class="wb-only">Η υγεία του WireGuard είναι τρεις στήλες στην ίδια λίστα <strong>Peers</strong> — <strong>Last Handshake</strong>, <strong>Rx</strong> και <strong>Tx</strong> (κάνε scroll δεξιά, ή διπλό κλικ σε peer → Status). Σε αυτό το lab tunnel το branch peer δείχνει φρέσκο handshake με αρκετά MiB Tx έναντι σχεδόν μηδενικού Rx — το κλασικό <em>handshake fresh, tx grows, rx ~0</em>: τα πακέτα μας μπαίνουν στο tunnel, η άλλη πλευρά δεν τα δρομολογεί πίσω.</p>
 
   <table class="cheat">
     <thead><tr><th>Ενδειξη</th><th>Σημασια</th></tr></thead>

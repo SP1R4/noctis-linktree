@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,6 +74,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -96,6 +109,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -217,6 +231,14 @@
   </div>
 
   <!-- 01 -->
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">The Server Side — One Interface, Forever</h2>
   <p class="section-thesis"><em>The office router gets a wg0 interface, an address, a listening port, and a firewall rule. This part never changes again, no matter how many peers you add.</em></p>
@@ -240,6 +262,11 @@
 # VPN users can now do whatever LAN users can. Scope tighter if they shouldn't.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-wireguard/ui-interface.webp" type="image/webp"><img src="assets/mikrotik-wireguard/ui-interface.png" alt="WinBox WireGuard Interfaces tab: wg0 listening on 13231 with its auto-generated public key." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>WireGuard → Interfaces — wg0 on port 13231. The private key stays hidden; the public key is the one thing every peer needs.</figcaption>
+  </figure>
+
   <div class="callout defender">
     <span class="callout-label">💡 The Port Is Invisible Anyway</span>
     <p>WireGuard doesn't respond to unauthenticated packets — a scanner probing UDP 13231 gets the same silence as a closed port. There's no banner, no handshake to fingerprint, nothing for Shodan to index. That's why the accept rule above is safe to leave open to the whole internet, and why WireGuard has no equivalent of the SSH brute-force problem the <a href="mikrotik-firewall.html">firewall post</a> defends against: without a valid key, the service effectively isn't there.</p>
@@ -260,6 +287,11 @@
 # A stolen laptop key can't impersonate the branch or another user.</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-wireguard/ui-peers.webp" type="image/webp"><img src="assets/mikrotik-wireguard/ui-peers.png" alt="WinBox WireGuard Peers tab: the office's peers on wg0 — branch, laptop and phone — each with its allowed-address." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>WireGuard → Peers — one row per device. The phone and laptop each own a single /32; the branch brings a whole subnet in Allowed Address.</figcaption>
+  </figure>
+
   <div class="term-wrap">
     <span class="term-label">Phone / laptop — the client side of the same conversation</span>
     <pre class="term"><span class="out">[Interface]
@@ -273,6 +305,8 @@ Endpoint   = office.example.gr:13231
 AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel: only work traffic</span>
 <span class="cmt"># AllowedIPs = 0.0.0.0/0                     ← full tunnel: EVERYTHING via office</span></span></pre>
   </div>
+
+  <p class="wb-only">The client side isn't RouterOS at all — it's a <code>.conf</code> file pasted into the WireGuard app on the phone or laptop. Only public keys cross the wire; the private key is generated on the device and never leaves it.</p>
 
   <p>Note the symmetry: on the client, <code>AllowedIPs</code> is the same dual-role field — it's what the phone will <em>route into the tunnel</em>. List the office subnets and you get a split tunnel (work traffic through the VPN, YouTube direct); list <code>0.0.0.0/0</code> and the device sends everything home — your traffic exits from the office IP, which is also the classic "trusted internet from hostile Wi-Fi" setup. For full-tunnel to actually work, the office router must also masquerade <code>10.99.0.0/24</code> out its WAN, exactly like any LAN subnet.</p>
 
@@ -303,6 +337,8 @@ AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel:
 <span class="out">Reply from 192.168.88.10: bytes=32 time=9ms TTL=126</span>   <span class="cmt">← two offices, one network</span></pre>
   </div>
 
+  <p class="wb-only">In WinBox the branch is just another row in the <strong>Peers</strong> list above — but with a whole <code>/24</code> in Allowed Address (<code>10.99.0.2/32, 192.168.20.0/24</code>) and <em>no</em> endpoint, since the office learns it from the branch's keepalives. The matching static route lives in <strong>IP → Routes</strong>.</p>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — persistent-keepalive Is Mandatory Behind NAT</span>
     <p>Only the branch dials out (it knows the office's endpoint; the office has none configured for the branch — it learns it from incoming packets). If the branch sits behind CGNAT or any home router, the NAT mapping <strong>expires after ~30–180 seconds of silence</strong> — and then the office can't initiate anything: packets to the branch die at a NAT that's forgotten the mapping. <code>persistent-keepalive=25s</code> keeps the hole open from the inside. Rule of thumb: the NAT'd/dynamic side sets the endpoint <em>and</em> the keepalive; the static side sets neither. Forget it and you get the maddening "works for a minute after the branch pings us, then goes deaf".</p>
@@ -321,6 +357,8 @@ AllowedIPs = 192.168.88.0/24, 10.99.0.0/24   <span class="cmt">← split tunnel:
     current-endpoint-address=203.0.113.47 current-endpoint-port=41922
     last-handshake=<span class="key">14s</span> rx=48.1MiB tx=512.3MiB</span></pre>
   </div>
+
+  <p class="wb-only">WireGuard's health is three columns in that same <strong>Peers</strong> list — <strong>Last Handshake</strong>, <strong>Rx</strong> and <strong>Tx</strong> (scroll right, or double-click a peer → Status). On this lab tunnel the branch peer reads a fresh handshake with several MiB of Tx against near-zero Rx — the textbook <em>handshake fresh, tx grows, rx ~0</em>: our packets enter the tunnel, the far side never routes them back.</p>
 
   <table class="cheat">
     <thead><tr><th>Reading</th><th>Meaning</th></tr></thead>
