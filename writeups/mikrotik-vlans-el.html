@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   .mockup-wrap{margin:1.4rem 0;border-radius:5px;border:1px solid var(--rule);overflow:hidden;}
   .mockup-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
   .mockup-caption{font-size:.78rem;color:var(--body);font-style:italic;padding:.45rem .9rem;border-top:1px solid var(--rule);background:var(--card);}
@@ -103,6 +116,7 @@
                  background:var(--card); }
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -268,6 +282,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <!-- 01 -->
   <p class="section-num">01</p>
   <h2 class="section-title">Tagged vs Untagged — Το Mental Model</h2>
@@ -355,7 +377,7 @@
   <p><strong>Trunk port</strong> — συνδέει switches μεταξύ τους, ή ένα switch με έναν router. Κουβαλά πολλά VLAN ταυτόχρονα, κάθε frame tagged. Η συσκευή που δέχεται πρέπει να καταλαβαίνει tags 802.1Q.</p>
   <p><strong>PVID (Port VLAN ID)</strong> — το VLAN που ανατίθεται σε untagged frames που φτάνουν σε ένα access port. Στο RouterOS, αυτό ρυθμίζεται ανά bridge port.</p>
 
-  <div class="wb4-wrap">
+  <div class="wb4-wrap wb-only">
 <div class="wb4-path">Bridge <span class="sep">›</span> Bridge <span class="sep">›</span> <span class="active">+ Add</span></div>
 <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
 <defs><style>
@@ -609,182 +631,19 @@
 <span class="out"> 3  bridge1  40        bridge1,ether2   ether4</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-<div class="wb4-path">Bridge <span class="sep">›</span> Ports <span class="sep">›</span> <span class="active">+ Add</span></div>
-<svg viewBox="0 0 680 260" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-<defs><style>
-  .w4bg{fill:#1e1e1e} .w4sb{fill:#252525} .w4work{fill:#eae8e3}
-  .w4hdr{fill:#2a2a2a} .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}
-  .w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-  .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-  .w4btn{fill:#333;stroke:#444;stroke-width:.5;rx:3}
-  .w4btnr{fill:#c63d1f;rx:3}
-  .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}
-  .w4sel{fill:#3a3a3a;stroke:#555;stroke-width:.5}
-  .w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-  .w4t{font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#eae8e3}
-  .w4ts{font-family:'Inter','Barlow',sans-serif;font-size:8px;fill:#888880}
-  .w4tm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-  .w4tma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-  .w4th{font-family:'Inter','Barlow Condensed',sans-serif;font-weight:700;font-size:9px;fill:#1a1a18}
-  .w4tl{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-  .w4acc{fill:#c63d1f} .w4ok{fill:#3a5a78}
-  .w4tag10{fill:#c63d1f} .w4tag20{fill:#3a5a78}
-  .w4tag30{fill:#c08020} .w4tag40{fill:#558840}
-</style></defs>
-<rect width="680" height="260" class="w4bg"/>
-<rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-<text x="10" y="16" style="font-family:'Inter','Barlow',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  admin@192.168.88.1</text>
-<circle cx="644" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="658" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="672" cy="12" r="5" fill="#c63d1f" stroke="#c63d1f" stroke-width=".5"/>
-<rect x="0" y="24" width="138" height="236" class="w4sb"/><text x="8" y="41" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> INTERFACE</text><text x="12" y="59" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Interfaces</text><rect x="0" y="66" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/><rect x="0" y="66" width="3" height="16" fill="#c63d1f"/><text x="12" y="77" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Bridge</text><text x="12" y="95" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Wireless</text><text x="8" y="113" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> IP</text><text x="12" y="131" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Addresses</text><text x="12" y="149" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">DHCP Server</text><text x="12" y="167" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-<rect x="138" y="24" width="542" height="236" class="w4work"/>
-<!-- Sub-tabs -->
-<rect x="138" y="24" width="542" height="20" fill="#dddbd5"/>
-<rect x="140" y="25" width="50" height="18" fill="#e1ded7" rx="2"/>
-<text x="165" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#1a1a18;text-anchor:middle;font-weight:600;">Bridge</text>
-<rect x="192" y="25" width="40" height="18" fill="#c8c5be" rx="2"/>
-<text x="212" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">Ports</text>
-<rect x="234" y="25" width="44" height="18" fill="#c8c5be" rx="2"/>
-<text x="256" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">VLANs</text>
-<rect x="138" y="44" width="542" height="26" fill="#dddbd5"/><rect x="144" y="49" width="44" height="16" fill="#c63d1f" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="166" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text><rect x="193" y="49" width="62" height="16" fill="#3a3a3a" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="224" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">− Remove</text><rect x="260" y="49" width="38" height="16" fill="#e1ded7" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="279" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;text-anchor:middle;font-weight:500;">Edit</text>
-<rect x="138" y="70" width="542" height="16" fill="#c8c5be"/><text x="144" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">INTERFACE</text><text x="234" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">BRIDGE</text><text x="314" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">PVID</text><text x="354" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">FRAME-TYPES</text><text x="514" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">HW</text><text x="549" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">STATE</text><text x="614" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">COMMENT</text>
-<!-- Row 0 trunk ether2 -->
-<rect x="138" y="86" width="542" height="16" class="w4row"/>
-<text x="144" y="97" class="w4tm">ether2</text>
-<text x="234" y="97" class="w4tm">bridge1</text>
-<text x="314" y="97" class="w4tm">1</text>
-<text x="354" y="97" class="w4tm">admit-only-vlan-tagged</text>
-<text x="514" y="97" class="w4tm" style="fill:#3a5a78;">yes</text>
-<text x="549" y="97" class="w4tm" style="fill:#3a5a78;">fwd</text>
-<text x="614" y="97" class="w4ts" style="fill:#888880;">Trunk</text>
-<!-- Row 1 access ether3 (selected) -->
-<rect x="138" y="102" width="542" height="16" class="w4hl"/>
-<text x="144" y="113" class="w4tm">ether3</text>
-<text x="234" y="113" class="w4tm">bridge1</text>
-<text x="314" y="113" class="w4tma" style="font-weight:600;">10</text>
-<text x="354" y="113" class="w4tm">admit-only-untagged</text>
-<text x="514" y="113" class="w4tm" style="fill:#3a5a78;">yes</text>
-<text x="549" y="113" class="w4tm" style="fill:#3a5a78;">fwd</text>
-<text x="614" y="113" class="w4ts" style="fill:#c63d1f;">MGMT</text>
-<!-- Row 2 access ether4 -->
-<rect x="138" y="118" width="542" height="16" class="w4rowh"/>
-<text x="144" y="129" class="w4tm">ether4</text>
-<text x="234" y="129" class="w4tm">bridge1</text>
-<text x="314" y="129" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#558840;font-weight:600;">40</text>
-<text x="354" y="129" class="w4tm">admit-only-untagged</text>
-<text x="514" y="129" class="w4tm" style="fill:#3a5a78;">yes</text>
-<text x="549" y="129" class="w4tm" style="fill:#3a5a78;">fwd</text>
-<text x="614" y="129" class="w4ts" style="fill:#558840;">IoT</text>
-<!-- Form panel for ether3 -->
-<rect x="390" y="142" width="286" height="104" class="w4form" rx="4"/>
-<rect x="390" y="142" width="286" height="20" fill="#1a1a18" rx="4"/>
-<rect x="390" y="154" width="286" height="8" fill="#1a1a18"/>
-<text x="400" y="156" style="font-family:'Inter',sans-serif;font-weight:600;font-size:9px;fill:#eae8e3;">Edit Bridge Port — ether3</text>
-<text x="408" y="174" class="w4tl">Interface</text>
-<rect x="470" y="164" width="195" height="14" class="w4inp" rx="2"/>
-<text x="475" y="174" class="w4tm">ether3  ▾</text>
-<text x="408" y="191" class="w4tl">PVID</text>
-<rect x="470" y="181" width="60" height="14" class="w4inp" rx="2"/>
-<text x="475" y="191" class="w4tma" style="font-weight:600;">10</text>
-<text x="408" y="208" class="w4tl">Frame Types</text>
-<rect x="470" y="198" width="195" height="14" class="w4inp" rx="2"/>
-<text x="475" y="208" class="w4tm">admit-only-untagged  ▾</text>
-<rect x="538" y="228" width="50" height="14" fill="#c63d1f" rx="3"/>
-<text x="563" y="238" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Apply</text>
-<rect x="596" y="228" width="44" height="14" fill="#3a3a3a" rx="3"/>
-<text x="618" y="238" style="font-family:'Inter',sans-serif;font-size:8px;fill:#eae8e3;text-anchor:middle;">Cancel</text>
-<!-- Status -->
-<rect x="138" y="244" width="542" height="16" fill="#dddbd5"/>
-<text x="144" y="254" class="w4ts">3 ports  ·  ether3 selected  ·  PVID 10  ·  frame-types: untagged only</text>
-</svg>
-<div class="wb4-caption">Tab Bridge › Ports. Πρόσθεσε <strong>ether2</strong> με frame-types = <code>admit-only-vlan-tagged</code> (trunk). Πρόσθεσε <strong>ether3</strong> με PVID = <code>10</code>, frame-types = <code>admit-only-untagged</code> (access). Επανέλαβε για κάθε access port με το δικό του PVID.</div>
-</div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vlans/ui-ports.webp" type="image/webp"><img src="assets/mikrotik-vlans/ui-ports.png" alt="WinBox Bridge Ports tab: ether2 tagged trunk, ether3 and ether4 access ports with PVID 10 and 40." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Bridge → Ports — το ether2 είναι το tagged trunk· ether3 και ether4 είναι access ports με PVID 10 και 40 και frame types μόνο-untagged.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το bridge1 Πρεπει να Ειναι Tagged Μελος Καθε VLAN</span>
     <p>Το ίδιο το interface bridge (<code>bridge1</code>) πρέπει να είναι στη λίστα <code>tagged=</code> για κάθε VLAN στο οποίο θέλεις ο router να κάνει route ή να σερβίρει DHCP. Αν το παραλείψεις, το VLAN interface που δημιουργείς στο Βήμα 4 δεν θα έχει δρόμο να στείλει ή να δεχτεί κίνηση. Αυτός είναι ο πιο συχνός λόγος που δεν δουλεύει το DHCP αφού προστεθούν VLAN — το bridge δεν είναι tagged μέλος στη δική του εγγραφή του πίνακα VLAN.</p>
   </div>
 
-  <div class="wb4-wrap">
-<div class="wb4-path">Bridge <span class="sep">›</span> VLANs <span class="sep">›</span> <span class="active">+ Add</span></div>
-<svg viewBox="0 0 680 245" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-<defs><style>
-  .w4bg{fill:#1e1e1e} .w4sb{fill:#252525} .w4work{fill:#eae8e3}
-  .w4hdr{fill:#2a2a2a} .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}
-  .w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-  .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-  .w4btn{fill:#333;stroke:#444;stroke-width:.5;rx:3}
-  .w4btnr{fill:#c63d1f;rx:3}
-  .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}
-  .w4sel{fill:#3a3a3a;stroke:#555;stroke-width:.5}
-  .w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-  .w4t{font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#eae8e3}
-  .w4ts{font-family:'Inter','Barlow',sans-serif;font-size:8px;fill:#888880}
-  .w4tm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-  .w4tma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-  .w4th{font-family:'Inter','Barlow Condensed',sans-serif;font-weight:700;font-size:9px;fill:#1a1a18}
-  .w4tl{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-  .w4acc{fill:#c63d1f} .w4ok{fill:#3a5a78}
-  .w4tag10{fill:#c63d1f} .w4tag20{fill:#3a5a78}
-  .w4tag30{fill:#c08020} .w4tag40{fill:#558840}
-</style></defs>
-<rect width="680" height="245" class="w4bg"/>
-<rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-<text x="10" y="16" style="font-family:'Inter','Barlow',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  admin@192.168.88.1</text>
-<circle cx="644" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="658" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="672" cy="12" r="5" fill="#c63d1f" stroke="#c63d1f" stroke-width=".5"/>
-<rect x="0" y="24" width="138" height="221" class="w4sb"/><text x="8" y="41" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> INTERFACE</text><text x="12" y="59" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Interfaces</text><rect x="0" y="66" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/><rect x="0" y="66" width="3" height="16" fill="#c63d1f"/><text x="12" y="77" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Bridge</text><text x="12" y="95" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Wireless</text><text x="8" y="113" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> IP</text><text x="12" y="131" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Addresses</text><text x="12" y="149" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">DHCP Server</text><text x="12" y="167" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-<rect x="138" y="24" width="542" height="221" class="w4work"/>
-<!-- Sub-tabs — VLANs active -->
-<rect x="138" y="24" width="542" height="20" fill="#dddbd5"/>
-<rect x="140" y="25" width="50" height="18" fill="#c8c5be" rx="2"/>
-<text x="165" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">Bridge</text>
-<rect x="192" y="25" width="40" height="18" fill="#c8c5be" rx="2"/>
-<text x="212" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">Ports</text>
-<rect x="234" y="25" width="44" height="18" fill="#e1ded7" rx="2"/>
-<text x="256" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#1a1a18;text-anchor:middle;font-weight:600;">VLANs</text>
-<rect x="138" y="44" width="542" height="26" fill="#dddbd5"/><rect x="144" y="49" width="44" height="16" fill="#c63d1f" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="166" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text><rect x="193" y="49" width="62" height="16" fill="#3a3a3a" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="224" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">− Remove</text><rect x="260" y="49" width="38" height="16" fill="#e1ded7" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="279" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;text-anchor:middle;font-weight:500;">Edit</text>
-<rect x="138" y="70" width="542" height="16" fill="#c8c5be"/><text x="144" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">VLAN-IDS</text><text x="209" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">BRIDGE</text><text x="289" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">TAGGED</text><text x="484" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">UNTAGGED</text><text x="594" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">COMMENT</text>
-<!-- Row V10 -->
-<rect x="138" y="86" width="542" height="17" style="fill:#c63d1f;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="97" class="w4tma" style="font-weight:700;">10</text>
-<text x="209" y="97" class="w4tm">bridge1</text>
-<text x="289" y="97" class="w4tm">bridge1, ether2</text>
-<text x="484" y="97" class="w4tm">ether3</text>
-<text x="594" y="97" class="w4ts" style="fill:#888880;">MGMT</text>
-<!-- Row V20 -->
-<rect x="138" y="103" width="542" height="17" style="fill:#3a5a78;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="114" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#3a5a78;font-weight:700;">20</text>
-<text x="209" y="114" class="w4tm">bridge1</text>
-<text x="289" y="114" class="w4tm">bridge1, ether2</text>
-<text x="484" y="114" class="w4ts">—</text>
-<text x="594" y="114" class="w4ts" style="fill:#888880;">Servers</text>
-<!-- Row V30 -->
-<rect x="138" y="120" width="542" height="17" style="fill:#c08020;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="131" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c08020;font-weight:700;">30</text>
-<text x="209" y="131" class="w4tm">bridge1</text>
-<text x="289" y="131" class="w4tm">bridge1, ether2</text>
-<text x="484" y="131" class="w4ts">—</text>
-<text x="594" y="131" class="w4ts" style="fill:#888880;">Guest WiFi</text>
-<!-- Row V40 -->
-<rect x="138" y="137" width="542" height="17" style="fill:#558840;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="148" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#558840;font-weight:700;">40</text>
-<text x="209" y="148" class="w4tm">bridge1</text>
-<text x="289" y="148" class="w4tm">bridge1, ether2</text>
-<text x="484" y="148" class="w4tm">ether4</text>
-<text x="594" y="148" class="w4ts" style="fill:#888880;">IoT</text>
-<!-- Note box -->
-<rect x="144" y="162" width="528" height="36" fill="#dddbd5" rx="3" stroke="#c8c5be" stroke-width=".5"/>
-<text x="154" y="175" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#c63d1f;font-weight:600;">⚠  Το bridge1 πρέπει να εμφανίζεται στο Tagged για κάθε VLAN</text>
-<text x="154" y="188" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;">Χωρίς αυτό, τα VLAN sub-interfaces δεν έχουν δρόμο να στείλουν/δεχτούν frames — το DHCP θα αποτύχει σιωπηλά.</text>
-<!-- Status -->
-<rect x="138" y="229" width="542" height="16" fill="#dddbd5"/>
-<text x="144" y="239" class="w4ts">4 VLANs configured  ·  bridge1 tagged on all  ·  VLAN filtering: active</text>
-</svg>
-<div class="wb4-caption">Tab Bridge › VLANs. Πρόσθεσε μία γραμμή ανά VLAN. Για κάθε μία: βάλε VLAN-IDs, βάλε Tagged = <code>bridge1,ether2</code>, βάλε Untagged = το/τα access port(s) για εκείνο το VLAN. <strong>το bridge1 πρέπει να είναι στο Tagged σε κάθε γραμμή.</strong></div>
-</div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vlans/ui-vlantable.webp" type="image/webp"><img src="assets/mikrotik-vlans/ui-vlantable.png" alt="WinBox Bridge VLANs tab: the bridge VLAN table with VLANs 10, 20, 30, 40 and their tagged/untagged members." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Bridge → VLANs — ο πίνακας VLAN του bridge. Κάθε VLAN δείχνει tagged μέλη (bridge1, ether2) και untagged access ports· το bridge1 είναι tagged σε κάθε γραμμή.</figcaption>
+  </figure>
   <h3 class="sub">Βημα 4 — VLAN Interfaces και IP Addresses</h3>
   <p>Δημιούργησε ένα VLAN sub-interface πάνω στο <code>bridge1</code> για κάθε VLAN. Ανάθεσε ένα gateway IP. Εδώ ο router τερματίζει την κίνηση κάθε VLAN.</p>
 
@@ -812,86 +671,10 @@
 <span class="out"> 3  192.168.40.1/24   192.168.40.0    vlan40</span></pre>
   </div>
 
-  <div class="wb4-wrap">
-<div class="wb4-path">IP <span class="sep">›</span> Addresses <span class="sep">›</span> <span class="active">+ Add</span></div>
-<svg viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-<defs><style>
-  .w4bg{fill:#1e1e1e} .w4sb{fill:#252525} .w4work{fill:#eae8e3}
-  .w4hdr{fill:#2a2a2a} .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}
-  .w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-  .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-  .w4btn{fill:#333;stroke:#444;stroke-width:.5;rx:3}
-  .w4btnr{fill:#c63d1f;rx:3}
-  .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}
-  .w4sel{fill:#3a3a3a;stroke:#555;stroke-width:.5}
-  .w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-  .w4t{font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#eae8e3}
-  .w4ts{font-family:'Inter','Barlow',sans-serif;font-size:8px;fill:#888880}
-  .w4tm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-  .w4tma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-  .w4th{font-family:'Inter','Barlow Condensed',sans-serif;font-weight:700;font-size:9px;fill:#1a1a18}
-  .w4tl{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-  .w4acc{fill:#c63d1f} .w4ok{fill:#3a5a78}
-  .w4tag10{fill:#c63d1f} .w4tag20{fill:#3a5a78}
-  .w4tag30{fill:#c08020} .w4tag40{fill:#558840}
-</style></defs>
-<rect width="680" height="230" class="w4bg"/>
-<rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-<text x="10" y="16" style="font-family:'Inter','Barlow',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  admin@192.168.88.1</text>
-<circle cx="644" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="658" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="672" cy="12" r="5" fill="#c63d1f" stroke="#c63d1f" stroke-width=".5"/>
-<rect x="0" y="24" width="138" height="206" class="w4sb"/><text x="8" y="41" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> INTERFACE</text><text x="12" y="59" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Interfaces</text><text x="12" y="77" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Bridge</text><text x="12" y="95" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Wireless</text><text x="8" y="113" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> IP</text><rect x="0" y="120" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/><rect x="0" y="120" width="3" height="16" fill="#c63d1f"/><text x="12" y="131" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">Addresses</text><text x="12" y="149" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">DHCP Server</text><text x="12" y="167" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Routes</text><text x="12" y="185" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-<rect x="138" y="24" width="542" height="206" class="w4work"/>
-<rect x="138" y="24" width="542" height="26" fill="#dddbd5"/><rect x="144" y="29" width="44" height="16" fill="#c63d1f" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="166" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text><rect x="193" y="29" width="62" height="16" fill="#3a3a3a" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="224" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">− Remove</text><rect x="260" y="29" width="38" height="16" fill="#e1ded7" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="279" y="40" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;text-anchor:middle;font-weight:500;">Edit</text>
-<rect x="138" y="50" width="542" height="16" fill="#c8c5be"/><text x="144" y="61" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">ADDRESS</text><text x="284" y="61" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">NETWORK</text><text x="414" y="61" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">INTERFACE</text><text x="544" y="61" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">COMMENT</text>
-<!-- existing WAN -->
-<rect x="138" y="66" width="542" height="16" class="w4rowh"/>
-<text x="144" y="77" class="w4tm">203.0.113.1/30</text><text x="284" y="77" class="w4tm">203.0.113.0</text>
-<text x="414" y="77" class="w4tm">ether1</text><text x="544" y="77" class="w4ts" style="fill:#888880;">WAN</text>
-<!-- vlan10 row (highlighted) -->
-<rect x="138" y="82" width="542" height="16" style="fill:#c63d1f;fill-opacity:.12;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="93" class="w4tma">192.168.10.1/24</text>
-<text x="284" y="93" class="w4tm">192.168.10.0</text>
-<text x="414" y="93" class="w4tm">vlan10</text>
-<text x="544" y="93" class="w4ts" style="fill:#c63d1f;">MGMT gateway</text>
-<!-- vlan20 -->
-<rect x="138" y="98" width="542" height="16" style="fill:#3a5a78;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="109" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#3a5a78;">192.168.20.1/24</text>
-<text x="284" y="109" class="w4tm">192.168.20.0</text>
-<text x="414" y="109" class="w4tm">vlan20</text>
-<text x="544" y="109" class="w4ts" style="fill:#3a5a78;">Servers gateway</text>
-<!-- vlan30 -->
-<rect x="138" y="114" width="542" height="16" style="fill:#c08020;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="125" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c08020;">192.168.30.1/24</text>
-<text x="284" y="125" class="w4tm">192.168.30.0</text>
-<text x="414" y="125" class="w4tm">vlan30</text>
-<text x="544" y="125" class="w4ts" style="fill:#c08020;">Guest gateway</text>
-<!-- vlan40 -->
-<rect x="138" y="130" width="542" height="16" style="fill:#558840;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="141" style="font-family:'JetBrains Mono',monospace;font-size:8px;fill:#558840;">192.168.40.1/24</text>
-<text x="284" y="141" class="w4tm">192.168.40.0</text>
-<text x="414" y="141" class="w4tm">vlan40</text>
-<text x="544" y="141" class="w4ts" style="fill:#558840;">IoT gateway</text>
-<!-- form panel -->
-<rect x="400" y="155" width="276" height="60" class="w4form" rx="4"/>
-<rect x="400" y="155" width="276" height="18" fill="#1a1a18" rx="4"/>
-<rect x="400" y="165" width="276" height="8" fill="#1a1a18"/>
-<text x="410" y="168" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#eae8e3;font-weight:600;">New Address</text>
-<text x="410" y="184" class="w4tl">Address</text>
-<rect x="455" y="176" width="100" height="13" class="w4inp" rx="2"/>
-<text x="460" y="186" class="w4tma">192.168.10.1/24</text>
-<text x="410" y="200" class="w4tl">Interface</text>
-<rect x="455" y="192" width="100" height="13" class="w4inp" rx="2"/>
-<text x="460" y="202" class="w4tm">vlan10  ▾</text>
-<rect x="570" y="192" width="46" height="13" fill="#c63d1f" rx="2"/>
-<text x="593" y="202" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">Apply</text>
-<!-- status -->
-<rect x="138" y="214" width="542" height="16" fill="#dddbd5"/>
-<text x="144" y="224" class="w4ts">5 addresses  ·  4 VLAN interfaces assigned  ·  WAN on ether1</text>
-</svg>
-<div class="wb4-caption">IP › Addresses › <strong>+ Add</strong>. Βάλε Address = <code>192.168.10.1/24</code>, Interface = <code>vlan10</code>. Επανέλαβε για vlan20, vlan30, vlan40 με τα αντίστοιχα gateway IP τους.</div>
-</div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vlans/ui-addresses.webp" type="image/webp"><img src="assets/mikrotik-vlans/ui-addresses.png" alt="WinBox IP Addresses list: one gateway per VLAN interface, 192.168.10/20/30/40.1 on vlan10 to vlan40." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Addresses — μία gateway ανά VLAN interface: 192.168.10/20/30/40.1 στα vlan10–vlan40.</figcaption>
+  </figure>
   <h3 class="sub">Βημα 5 — DHCP Servers ανα VLAN</h3>
 
   <div class="term-wrap">
@@ -917,86 +700,10 @@
 # μικρότερο pool — οι επισκέπτες κάνουν check in και out συχνά.</span></pre>
   </div>
 
-<div class="wb4-wrap">
-<div class="wb4-path">IP <span class="sep">›</span> DHCP Server <span class="sep">›</span> <span class="active">+ Add</span></div>
-<svg viewBox="0 0 680 235" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
-<defs><style>
-  .w4bg{fill:#1e1e1e} .w4sb{fill:#252525} .w4work{fill:#eae8e3}
-  .w4hdr{fill:#2a2a2a} .w4row{fill:#eae8e3;stroke:#c8c5be;stroke-width:.4}
-  .w4rowh{fill:#dddbd5;stroke:#c8c5be;stroke-width:.4}
-  .w4hl{fill:#c63d1f;fill-opacity:.13;stroke:#c63d1f;stroke-width:.5}
-  .w4btn{fill:#333;stroke:#444;stroke-width:.5;rx:3}
-  .w4btnr{fill:#c63d1f;rx:3}
-  .w4inp{fill:#fff;stroke:#c8c5be;stroke-width:.8}
-  .w4sel{fill:#3a3a3a;stroke:#555;stroke-width:.5}
-  .w4form{fill:#f0ede8;stroke:#c8c5be;stroke-width:.5}
-  .w4t{font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#eae8e3}
-  .w4ts{font-family:'Inter','Barlow',sans-serif;font-size:8px;fill:#888880}
-  .w4tm{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#555550}
-  .w4tma{font-family:'JetBrains Mono',monospace;font-size:8px;fill:#c63d1f}
-  .w4th{font-family:'Inter','Barlow Condensed',sans-serif;font-weight:700;font-size:9px;fill:#1a1a18}
-  .w4tl{font-family:'Inter','Barlow',sans-serif;font-size:8.5px;fill:#555550}
-  .w4acc{fill:#c63d1f} .w4ok{fill:#3a5a78}
-  .w4tag10{fill:#c63d1f} .w4tag20{fill:#3a5a78}
-  .w4tag30{fill:#c08020} .w4tag40{fill:#558840}
-</style></defs>
-<rect width="680" height="235" class="w4bg"/>
-<rect x="0" y="0" width="680" height="24" class="w4hdr"/>
-<text x="10" y="16" style="font-family:'Inter','Barlow',sans-serif;font-weight:600;font-size:10px;fill:#eae8e3;">WinBox 4.1  —  admin@192.168.88.1</text>
-<circle cx="644" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="658" cy="12" r="5" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
-<circle cx="672" cy="12" r="5" fill="#c63d1f" stroke="#c63d1f" stroke-width=".5"/>
-<rect x="0" y="24" width="138" height="211" class="w4sb"/><text x="8" y="41" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> INTERFACE</text><text x="12" y="59" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Interfaces</text><text x="12" y="77" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Bridge</text><text x="8" y="95" style="font-family:'Inter','Barlow',sans-serif;font-size:7.5px;fill:#555;letter-spacing:.08em;"> IP</text><text x="12" y="113" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Addresses</text><rect x="0" y="120" width="138" height="16" fill="#c63d1f" fill-opacity=".2"/><rect x="0" y="120" width="3" height="16" fill="#c63d1f"/><text x="12" y="131" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#c63d1f;font-weight:600;">DHCP Server</text><text x="12" y="149" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Routes</text><text x="12" y="167" style="font-family:'Inter','Barlow',sans-serif;font-size:9px;fill:#888880;">Firewall</text>
-<rect x="138" y="24" width="542" height="211" class="w4work"/>
-<!-- DHCP sub-tabs -->
-<rect x="138" y="24" width="542" height="20" fill="#dddbd5"/>
-<rect x="140" y="25" width="58" height="18" fill="#e1ded7" rx="2"/>
-<text x="169" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#1a1a18;text-anchor:middle;font-weight:600;">DHCP Server</text>
-<rect x="200" y="25" width="46" height="18" fill="#c8c5be" rx="2"/>
-<text x="223" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">Networks</text>
-<rect x="248" y="25" width="34" height="18" fill="#c8c5be" rx="2"/>
-<text x="265" y="37" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#555550;text-anchor:middle;">Leases</text>
-<rect x="138" y="44" width="542" height="26" fill="#dddbd5"/><rect x="144" y="49" width="44" height="16" fill="#c63d1f" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="166" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">+ Add</text><rect x="193" y="49" width="62" height="16" fill="#3a3a3a" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="224" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#fff;text-anchor:middle;font-weight:500;">− Remove</text><rect x="260" y="49" width="38" height="16" fill="#e1ded7" rx="3" stroke="#c8c5be" stroke-width=".5"/><text x="279" y="60" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;text-anchor:middle;font-weight:500;">Edit</text>
-<rect x="138" y="70" width="542" height="16" fill="#c8c5be"/><text x="144" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">NAME</text><text x="264" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">INTERFACE</text><text x="354" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">POOL</text><text x="484" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">LEASE-TIME</text><text x="574" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">STATUS</text><text x="654" y="81" style="font-family:'Inter',sans-serif;font-size:7.5px;fill:#555550;font-weight:700;letter-spacing:.04em;">COMMENT</text>
-<rect x="138" y="86" width="542" height="16" style="fill:#c63d1f;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="97" class="w4tm">dhcp-vlan10</text>
-<text x="264" y="97" class="w4tm">vlan10</text>
-<text x="354" y="97" class="w4tm">pool-vlan10</text>
-<text x="484" y="97" class="w4tm">12h</text>
-<text x="574" y="97" class="w4tm" style="fill:#3a5a78;font-weight:600;">running</text>
-
-<rect x="138" y="102" width="542" height="16" style="fill:#3a5a78;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="113" class="w4tm">dhcp-vlan20</text>
-<text x="264" y="113" class="w4tm">vlan20</text>
-<text x="354" y="113" class="w4tm">pool-vlan20</text>
-<text x="484" y="113" class="w4tm">12h</text>
-<text x="574" y="113" class="w4tm" style="fill:#3a5a78;font-weight:600;">running</text>
-
-<rect x="138" y="118" width="542" height="16" style="fill:#c08020;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="129" class="w4tm">dhcp-vlan30</text>
-<text x="264" y="129" class="w4tm">vlan30</text>
-<text x="354" y="129" class="w4tm">pool-vlan30</text>
-<text x="484" y="129" class="w4tm">2h</text>
-<text x="574" y="129" class="w4tm" style="fill:#3a5a78;font-weight:600;">running</text>
-
-<rect x="138" y="134" width="542" height="16" style="fill:#558840;fill-opacity:.1;stroke:#c8c5be;stroke-width:.4"/>
-<text x="144" y="145" class="w4tm">dhcp-vlan40</text>
-<text x="264" y="145" class="w4tm">vlan40</text>
-<text x="354" y="145" class="w4tm">pool-vlan40</text>
-<text x="484" y="145" class="w4tm">12h</text>
-<text x="574" y="145" class="w4tm" style="fill:#3a5a78;font-weight:600;">running</text>
-
-<!-- Setup wizard hint -->
-<rect x="144" y="158" width="528" height="34" fill="#dddbd5" rx="3" stroke="#c8c5be" stroke-width=".5"/>
-<text x="154" y="170" style="font-family:'Inter',sans-serif;font-size:8.5px;fill:#3a5a78;font-weight:600;">Tip — Οδηγος Setup DHCP</text>
-<text x="154" y="182" style="font-family:'Inter',sans-serif;font-size:8px;fill:#555550;">Κλικ + Add → ανοίγει ο οδηγός. Βάλε Interface = vlan10, συμπλήρωσε Address Space, Gateway, DNS, Pool range. Επανέλαβε ανά VLAN.</text>
-
-<!-- status -->
-<rect x="138" y="219" width="542" height="16" fill="#dddbd5"/>
-<text x="144" y="229" class="w4ts">4 DHCP servers  ·  all running  ·  shortest lease: Guest 2h</text>
-</svg>
-<div class="wb4-caption">IP › DHCP Server › <strong>+ Add</strong>. Ανοίγει ο οδηγός setup. Βάλε Interface = <code>vlan10</code>, συμπλήρωσε το εύρος του pool διευθύνσεων, gateway, και DNS. Επανέλαβε για κάθε VLAN. Το Guest VLAN (30) πρέπει να πάρει πιο σύντομο lease time — 2h.</div>
-</div>
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-vlans/ui-dhcp.webp" type="image/webp"><img src="assets/mikrotik-vlans/ui-dhcp.png" alt="WinBox IP DHCP Server list: one DHCP server per VLAN, each bound to its vlanN interface and address pool." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DHCP Server — ένας server ανά VLAN, καθένας δεμένος στο vlanN interface και το address pool του.</figcaption>
+  </figure>
 
 
   <!-- ── SECTION 03.5 ── (vlan-filtering + downstream switch + port assignment) -->
@@ -1011,7 +718,7 @@
 
   <p>Η σωστή σειρά είναι: δημιούργησε το bridge με <code>vlan-filtering=yes</code> βαλμένο από την αρχή. Αν κάνεις retrofit σε υπάρχον bridge, ενεργοποίησέ το με προσοχή — ισχύει αμέσως και θα ρίξει κάθε κίνηση που δεν ταιριάζει με τον πίνακα VLAN. Χρησιμοποίησε <code>/system safe-mode</code> πριν το κάνεις αυτό σε ζωντανό δίκτυο.</p>
 
-<div class="wb4-wrap">
+<div class="wb4-wrap wb-only">
 <div class="wb4-path">Bridge <span class="sep">›</span> Bridge <span class="sep">›</span> Edit bridge1 <span class="sep">›</span> <span class="active">VLAN Filtering = yes</span></div>
 <svg viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
 <defs><style>
@@ -1102,7 +809,7 @@
 
   <p>Το downstream switch χρειάζεται: ένα trunk port προς τον router (ether1, <code>frame-types=admit-only-vlan-tagged</code>), ένα access port ανά VLAN με το σωστό PVID, και ταιριαστό πίνακα VLAN. Αν λείπει κάποιο VLAN από τον πίνακα VLAN του downstream switch, τα frames για εκείνο το VLAN ρίχνονται σιωπηλά σε εκείνο το switch — οι συσκευές πάνω του δεν θα πάρουν απαντήσεις DHCP και δεν θα φτάσουν το δίκτυο.</p>
 
-<div class="wb4-wrap">
+<div class="wb4-wrap wb-only">
 <div class="wb4-path">Bridge <span class="sep">›</span> Ports <span class="sep">›</span> <span class="active">downstream switch — trunk + access</span></div>
 <svg viewBox="0 0 680 275" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
 <defs><style>
@@ -1247,7 +954,7 @@
 
   <p>Το να μεταφέρεις μια συσκευή από το ένα VLAN στο άλλο — ας πούμε ένα PC προσωπικού στο VLAN 10 που ξανα-ανατίθεται στο VLAN 20 (Servers) — απαιτεί δύο αλλαγές: ενημέρωσε το PVID του port, και ενημέρωσε τον πίνακα VLAN του bridge ώστε το port να είναι untagged μέλος του νέου VLAN (και αφαιρεμένο από το παλιό).</p>
 
-<div class="wb4-wrap">
+<div class="wb4-wrap wb-only">
 <div class="wb4-path">Bridge <span class="sep">›</span> Ports <span class="sep">›</span> Edit port <span class="sep">›</span> <span class="active">change PVID</span></div>
 <svg viewBox="0 0 680 245" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
 <defs><style>
@@ -1432,7 +1139,7 @@
     <span class="mockup-caption">Bridge › VLANs στο Winbox. Κάθε VLAN έχει <code>bridge1</code> στη στήλη tagged — αυτό είναι που δίνει στα VLAN interfaces του router τον δρόμο κίνησής τους. Οι έγχρωμες γραμμές αντιστοιχούν στο πλάνο VLAN παραπάνω.</span>
   </div>
 
-  <div class="wb4-wrap">
+  <div class="wb4-wrap wb-only">
 <div class="wb4-path">Bridge <span class="sep">›</span> Ports <span class="sep">›</span> Edit <span class="sep">›</span> <span class="active">HW = yes</span></div>
 <svg viewBox="0 0 680 195" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
 <defs><style>
