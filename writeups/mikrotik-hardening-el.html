@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -167,6 +181,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Κλαδεψε τις Υπηρεσιες που Ακουνε</h2>
   <p class="section-thesis"><em>Το RouterOS ξεκινά αρκετές υπηρεσίες management by default — Telnet, FTP, το HTTP UI, το API — τις περισσότερες από τις οποίες δεν θα χρησιμοποιήσεις ποτέ και η καθεμία είναι επιφάνεια επίθεσης. Κλείσε τα πάντα εκτός από SSH και WinBox, και μετακίνησε το SSH από το 22.</em></p>
@@ -179,6 +201,11 @@
 <span class="pc">&gt;</span> <span class="out">/ip service set ssh port=2200 address=10.10.99.0/24</span>
 <span class="pc">&gt;</span> <span class="out">/ip service set winbox address=10.10.99.0/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-services.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-services.png" alt="WinBox IP Services list: telnet, ftp, www, www-ssl, api and api-ssl disabled; ssh moved to port 2200 and bound to the management subnet." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Services — οι έξι cleartext/αχρησιμοποίητες υπηρεσίες απενεργοποιημένες (γκρι), το SSH μετακινημένο στο 2200 και δεμένο στο 10.10.99.0/24. Δέσε το WinBox ίδια μόλις το φτάνεις μέσω VPN — εδώ αφήνεται ανοιχτό για να μένει προσβάσιμο το lab.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το API Ειναι Πληρες Καναλι Management</span>
     <p>Τα <code>api</code> και <code>api-ssl</code> φαίνονται αβλαβή αλλά είναι πλήρη interfaces config — ό,τι μπορείς να κάνεις στο terminal, μπορεί να το κάνει το API. Αν δεν τρέχεις εργαλείο αυτοματισμού ή dashboard πάνω σε αυτό το box, απενεργοποίησε και τα δύο. Αν <em>το κάνεις</em> (δες <a href="mikrotik-fleet.html">Διαχειριση ενος Fleet</a>), χρησιμοποίησε μόνο <code>api-ssl</code>, δεμένο στη διεύθυνση του host αυτοματισμού — ποτέ το απλό <code>api</code>, που στέλνει credentials σε μορφή τετριμμένα ανακτήσιμη.</p>
@@ -204,6 +231,11 @@ add chain=input protocol=icmp action=accept</span>
 <span class="cmt"># Όρισε ποιος είναι έμπιστος (το jump host / subnet admin σου):</span>
 <span class="pc">&gt;</span> <span class="out">/ip firewall address-list add list=MGMT address=10.10.99.0/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-input.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-input.png" alt="WinBox IP Firewall Filter Rules showing a default-deny input chain: accept established/related, drop invalid, accept from the MGMT list and ICMP, then drop everything else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Filter Rules — το input chain, deny-by-default: established/related accepted, invalid dropped, το management μόνο από το MGMT address-list, και τελικό drop.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">◆ Το Νοημα — Αυτη η Μια Chain Ειναι Ολο το Παιχνιδι</span>
     <p>Με μια default-drop <code>input</code> chain, δεν έχει πια σημασία ότι ακούει το Winbox — το internet δεν μπορεί να το φτάσει. Οι περιορισμοί <code>address=</code> επιπέδου-υπηρεσίας από το §01 είναι defence-in-depth από πάνω. Αν κάνεις μόνο ένα πράγμα από αυτό το post, κάνε αυτό: ένας router χωρίς αυθόρμητο inbound προς τον εαυτό του είναι δραματικά πιο δύσκολο να δεχτεί επίθεση, τελεία.</p>
@@ -222,6 +254,11 @@ add chain=input protocol=icmp action=accept</span>
 <span class="pc">&gt;</span> <span class="out">/user ssh-keys import user=netadmin public-key-file=id_ed25519.pub</span>
 <span class="pc">&gt;</span> <span class="out">/ip ssh set strong-crypto=yes always-allow-password-login=no</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-users.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-users.png" alt="WinBox System Users list: the default admin (full group) and a noc account in a read-only group." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Users — ονοματισμένοι λογαριασμοί με least-privilege groups: ο admin μένει full, ο noc τρέχει σε read-only group. Τα SSH keys και το strong-crypto ζουν στην καρτέλα SSH Keys και στο dialog IP → SSH.</figcaption>
+  </figure>
 
   <p class="section-num">04</p>
   <h2 class="section-title">Βουλωσε τις Επιφανειες Discovery &amp; MAC</h2>
@@ -243,6 +280,8 @@ add chain=input protocol=icmp action=accept</span>
 <span class="cmt"># Και το RoMON, εκτός αν το τρέχεις σκόπιμα σε έμπιστο segment:</span>
 <span class="pc">&gt;</span> <span class="out">/tool romon set enabled=no</span></pre>
   </div>
+
+  <p class="wb-only">Τα controls για discovery και MAC-server είναι settings dialogs, όχι λίστες: το <strong>IP → Neighbors → Discovery Settings</strong> περιορίζει MNDP/CDP/LLDP σε interface list, και το <strong>Tools → MAC Server</strong> (μαζί με MAC-WinBox και MAC-Ping) κάνει το ίδιο για Layer-2 management. Βάλε και τα δύο σε trusted interface list, και σβήσε τον bandwidth-test server και το RoMON εκτός αν τα τρέχεις σκόπιμα.</p>
 
   <p class="section-num">05</p>
   <h2 class="section-title">Ο Θεμελιωδης Κανονας — Winbox Εκτος Internet</h2>

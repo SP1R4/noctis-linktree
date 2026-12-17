@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -165,6 +179,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Prune the Listening Services</h2>
   <p class="section-thesis"><em>RouterOS starts several management services by default — Telnet, FTP, the HTTP UI, the API — most of which you'll never use and each of which is attack surface. Turn off everything but SSH and WinBox, and move SSH off 22.</em></p>
@@ -177,6 +199,11 @@
 <span class="pc">&gt;</span> <span class="out">/ip service set ssh port=2200 address=10.10.99.0/24</span>
 <span class="pc">&gt;</span> <span class="out">/ip service set winbox address=10.10.99.0/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-services.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-services.png" alt="WinBox IP Services list: telnet, ftp, www, www-ssl, api and api-ssl disabled; ssh moved to port 2200 and bound to the management subnet." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Services — the six cleartext/unused services disabled (greyed), SSH moved to 2200 and bound to 10.10.99.0/24. Bind WinBox the same way once you reach it over the VPN — left open here so the lab stays reachable.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — The API Is a Full Management Channel</span>
     <p><code>api</code> and <code>api-ssl</code> look harmless but are complete config interfaces — anything you can do in the terminal, the API can do. If you don't run an automation tool or dashboard against this box, disable both. If you <em>do</em> (see <a href="mikrotik-fleet.html">Managing a Fleet</a>), use <code>api-ssl</code> only, bound to the automation host's address — never plain <code>api</code>, which sends credentials in a trivially-recovered form.</p>
@@ -202,6 +229,11 @@ add chain=input protocol=icmp action=accept</span>
 <span class="cmt"># Define who's trusted (your jump host / admin subnet):</span>
 <span class="pc">&gt;</span> <span class="out">/ip firewall address-list add list=MGMT address=10.10.99.0/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-input.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-input.png" alt="WinBox IP Firewall Filter Rules showing a default-deny input chain: accept established/related, drop invalid, accept from the MGMT list and ICMP, then drop everything else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Filter Rules — the input chain, deny-by-default: established/related accepted, invalid dropped, management allowed only from the MGMT address-list, then a final drop.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">◆ The Point — This One Chain Is the Whole Game</span>
     <p>With a default-drop <code>input</code> chain, it no longer matters that Winbox listens — the internet can't reach it. The service-level <code>address=</code> restrictions from §01 are defence-in-depth on top. If you do only one thing from this post, do this: a router with no unsolicited inbound to itself is dramatically harder to attack, full stop.</p>
@@ -220,6 +252,11 @@ add chain=input protocol=icmp action=accept</span>
 <span class="pc">&gt;</span> <span class="out">/user ssh-keys import user=netadmin public-key-file=id_ed25519.pub</span>
 <span class="pc">&gt;</span> <span class="out">/ip ssh set strong-crypto=yes always-allow-password-login=no</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-hardening/ui-users.webp" type="image/webp"><img src="assets/mikrotik-hardening/ui-users.png" alt="WinBox System Users list: the default admin (full group) and a noc account in a read-only group." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Users — named accounts with least-privilege groups: admin stays full, noc runs in a read-only group. SSH keys and strong-crypto live on the SSH Keys tab and the IP → SSH dialog.</figcaption>
+  </figure>
 
   <p class="section-num">04</p>
   <h2 class="section-title">Silence the Discovery &amp; MAC Surfaces</h2>
@@ -241,6 +278,8 @@ add chain=input protocol=icmp action=accept</span>
 <span class="cmt"># And RoMON, unless you deliberately run it on a trusted segment:</span>
 <span class="pc">&gt;</span> <span class="out">/tool romon set enabled=no</span></pre>
   </div>
+
+  <p class="wb-only">The discovery and MAC-server controls are settings dialogs rather than lists: <strong>IP → Neighbors → Discovery Settings</strong> scopes MNDP/CDP/LLDP to an interface list, and <strong>Tools → MAC Server</strong> (plus MAC-WinBox and MAC-Ping) does the same for Layer-2 management. Set both to a trusted interface list, and turn off the bandwidth-test server and RoMON unless you run them deliberately.</p>
 
   <p class="section-num">05</p>
   <h2 class="section-title">The Cardinal Rule — Winbox Off the Internet</h2>
