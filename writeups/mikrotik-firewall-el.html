@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,20 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .ui-shot .ui-step{display:inline-block;color:var(--accent);font-weight:800;margin-right:.55rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -198,6 +213,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <!-- 01 -->
   <p class="section-num">01</p>
   <h2 class="section-title">Connection Tracking — η Μηχανη Κατω απο τα Παντα</h2>
@@ -222,6 +245,13 @@
 
 <span class="cmt"># Κάθε κανόνας παρακάτω που λέει connection-state= συμβουλεύεται αυτόν τον πίνακα.</span></pre>
   </div>
+
+  <p class="wb-only">Ο ίδιος tracker στο WinBox — <strong>IP → Firewall → Connections</strong>. Κάθε γραμμή είναι μία ζωντανή σύνδεση με τα state flags και το timeout της· αυτός ακριβώς είναι ο πίνακας που συμβουλεύεται κάθε κανόνας <code>connection-state=</code>.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-connections.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-connections.png" alt="WinBox IP, Firewall, Connections — μία ζωντανή σύνδεση με τα state flags, το πρωτόκολλο και τα άκρα της." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Connections — ο ζωντανός πίνακας connection-tracking. Τα state flags και η στήλη timeout καθοδηγούν κάθε κανόνα παρακάτω.</figcaption>
+  </figure>
 
   <div class="callout defender">
     <span class="callout-label">💡 Γιατι το State-First Ειναι Επισης Κανονας Επιδοσης</span>
@@ -259,6 +289,13 @@
 <span class="cmt"># Ακόμα συνδεδεμένος; Ωραία. Άφησε το Safe Mode (Ctrl+X ξανά) για να γίνει commit.</span></pre>
   </div>
 
+  <p class="wb-only">Η ίδια chain στο WinBox — <strong>IP → Firewall → Filter Rules</strong>. Ίδιοι έξι κανόνες, ίδια σειρά, από πάνω προς τα κάτω. Χτίσε τη σε Safe Mode και πρόσθεσε το τελικό drop <em>τελευταίο</em>· η γκριζαρισμένη γραμμή 0 είναι ο ενσωματωμένος μετρητής FastTrack του RouterOS, όχι δικός μας.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-input.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-input.png" alt="WinBox IP, Firewall, Filter Rules — οι έξι κανόνες input με τη σειρά: accept est/rel, drop invalid, accept ICMP, mgmt access, LAN DNS, drop all else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Όλη η input chain με μια ματιά: accept est/rel → drop invalid → accept ICMP → mgmt access → LAN DNS → drop all else.</figcaption>
+  </figure>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Ο Κανονας Drop Ειναι Μονοδρομη Πορτα</span>
     <p>Οι κανόνες 1–5 πριν τον κανόνα 6 δεν είναι προτίμηση στιλ. Πρόσθεσε το τελικό drop <em>πρώτα</em> (ή μετακίνησέ το πάνω ενώ «αναδιοργανώνεις») και τη στιγμή που γίνεται commit, τα πακέτα του δικού σου session σταματούν να ταιριάζουν με τίποτα από πάνω του — το established σώζει ένα <em>υπάρχον</em> session SSH, αλλά το WinBox reconnect, το DNS, και κάθε μελλοντικό login πεθαίνουν. Αυτός είναι ο πιο συχνός τρόπος που ο κόσμος «τούβλωνει» απομακρυσμένα MikroTik. Το Safe Mode υπάρχει ακριβώς γι' αυτό· το δεύτερο επίπεδο προστασίας είναι το να τεσταρίζεις από ξεχωριστό session <em>πριν</em> κλείσεις αυτό που έκανε την αλλαγή.</p>
@@ -290,6 +327,13 @@
 <span class="pc">[admin@MikroTik] /ip/firewall/filter></span> <span class="out">add chain=forward action=drop comment="drop all else"</span></pre>
   </div>
 
+  <p class="wb-only">Η forward chain στο WinBox — ίδιο παράθυρο, <code>chain=forward</code>. Ο κανόνας FastTrack, τα drops απομόνωσης inter-VLAN και το accept DSTNAT διαβάζονται ακριβώς όπως τα έχτισε το CLI.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-forward.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-forward.png" alt="WinBox Filter Rules, forward chain: fasttrack, accept est/rel, drop invalid, guest isolation, iot isolation, allow port-forwards, drop unsolicited WAN, LAN to internet, drop all else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Η forward chain: FastTrack → accept est/rel → drop invalid → απομόνωση guest/IoT → allow port-forwards → drop unsolicited WAN → LAN to internet → drop all else.</figcaption>
+  </figure>
+
   <div class="callout defender">
     <span class="callout-label">💡 Το connection-nat-state=dstnat Ειναι το Post Port-Forward, Ολοκληρωμενο</span>
     <p>Το <a href="mikrotik-port-forwarding.html">post port-forwarding</a> δημιούργησε κανόνες dst-nat· αυτή η chain αποφασίζει αν εκείνη η κίνηση μπορεί πραγματικά να περάσει. Το ταίριασμα <code>connection-nat-state=dstnat</code> αντί για απαρίθμηση ports σημαίνει ότι κάθε τρέχον και μελλοντικό port-forward επιτρέπεται αυτόματα — και <em>μόνο</em> τα port-forwards, γιατί αυθόρμητη κίνηση WAN που δεν χτύπησε κανόνα dst-nat αποτυγχάνει στο ταίριασμα και πεθαίνει στον επόμενο κανόνα. Πρόσθεσε ένα forward, μην ξαναγγίξεις το filter.</p>
@@ -316,6 +360,13 @@
  0  forward  fasttrack-connection   84 812 331 90    71 224 118</span></pre>
   </div>
 
+  <p class="wb-only">Η επιλεκτική παραλλαγή στο WinBox — ένας κανόνας FastTrack με <code>Src. Address</code> και <code>Dst. Address</code> στο <code>!10.20.0.0/24</code>, ώστε το subnet επισκεπτών να εξαιρείται και οι ουρές του να συνεχίζουν να βλέπουν κίνηση.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-fasttrack.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-fasttrack.png" alt="WinBox Filter Rules — ο κανόνας fasttrack non-guest με Src. Address και Dst. Address στο αρνημένο 10.20.0.0/24." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Το Option B στο GUI: ο <code>fasttrack non-guest</code> δείχνει <code>!10.20.0.0/24</code> και στις δύο στήλες διευθύνσεων — όλα <em>εκτός</em> από το VLAN επισκεπτών γίνονται fasttrack, ώστε οι ουρές του να το διαμορφώνουν ακόμα.</figcaption>
+  </figure>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — «Οι Ουρες μου Δειχνουν Μηδεν Κινηση»</span>
     <p>Αν οι ουρές αναφέρουν σχεδόν καμία κίνηση ενώ οι χρήστες ξεκάθαρα κορένουν τη γραμμή, το FastTrack τρώει τα πακέτα πριν τρέξει η μηχανή ουρών. Οι μετρητές δεν λένε ψέματα — απλώς μετράνε ό,τι τους επιτρέπεται να δουν. Είτε περιόρισε τον κανόνα fasttrack γύρω από την κίνηση που διαμορφώνεις (Option B), είτε δέξου ότι σε εκείνο το box παίρνεις FastTrack <em>ή</em> QoS ανά flow, όχι και τα δύο. Το ίδιο ισχύει για routing βασισμένο σε mangle: τα fasttracked flows αγνοούν routing marks που μπήκαν μετά το πρώτο πακέτο.</p>
@@ -341,6 +392,13 @@
 <span class="out">347</span>   <span class="cmt">← 347 bots που κάνουν ban τον εαυτό τους, μηδέν προσπάθεια admin</span></pre>
   </div>
 
+  <p class="wb-only">Η σταδιακή παγίδα στο WinBox — τέσσερις κανόνες input στο <code>dst-port 22</code>, που καθένας προάγει έναν επαναλαμβανόμενο source μία λίστα παραπέρα με <code>add-src-to-address-list</code>. Κάθονται <em>πάνω</em> από το mgmt accept· το εικονίδιο action στις τέσσερις γραμμές του port 22 είναι αυτή η ενέργεια εγγραφής-σε-λίστα — διάβασέ τες σαν σκάλα προς το blacklist drop.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-sshtrap.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-sshtrap.png" alt="WinBox Filter Rules, input chain με τη σταδιακή παγίδα SSH brute-force: drop blacklisted και κανόνες add-src-to-address-list στο dst-port 22 για stage3, stage2, stage1." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Η σκάλα ως κανόνες filter στο port 22: κάθε <code>add-src-to-address-list</code> φέρνει έναν επαναλαμβανόμενο επιτιθέμενο ένα στάδιο πιο κοντά στο blacklist, που ο κανόνας στην κορυφή μετά ρίχνει.</figcaption>
+  </figure>
+
   <p>Η ίδια primitive λύνει τη μισή πρακτική δουλειά firewall: μια λίστα <code>MGMT</code> που επεξεργάζεσαι σε ένα μέρος αντί για πέντε κανόνες· μια allow-list χωρών που τροφοδοτείται από ένα script· μια λίστα <code>wireguard-peers</code> που θα χρησιμοποιήσει το post του VPN. Όταν ένα κριτήριο ταιριάσματος εμφανίζεται σε παραπάνω από έναν κανόνα, πιθανότατα πρέπει να γίνει address list.</p>
 
   <!-- 06 -->
@@ -360,6 +418,13 @@
   </table>
 
   <p>Μετά το τίμιο τεστ, ίδια πειθαρχία με το <a href="mikrotik-vlans.html">post του VLAN</a>: σύνδεσε ένα laptop στο VLAN επισκεπτών και <em>προσπάθησε να μπεις</em>. Κάνε ping στο subnet του CCTV (πρέπει να αποτύχει), WinBox στον router (πρέπει να αποτύχει), κάνε browse το internet (πρέπει να δουλέψει), μετά δες τις προσπάθειές σου να προσγειώνονται στο <code>filter print stats</code> πάνω στους κανόνες απομόνωσης. Ένας μετρητής που ανέβηκε ενώ επιτιθόσουν είναι η μόνη απόδειξη που σου δίνει ποτέ ένας κανόνας drop.</p>
+
+  <p class="wb-only">Και το αυτο-ανανεούμενο μισό, αποδεδειγμένο στο WinBox — <strong>IP → Firewall → Address Lists</strong>. Η στατική εγγραφή <code>MGMT</code> κάθεται στην κορυφή· από κάτω, dynamic (<code>D</code>) εγγραφές που έγραψε μόνη της η παγίδα brute-force, καθεμία με το δικό της timeout σε αντίστροφη μέτρηση.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-addrlists.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-addrlists.png" alt="WinBox IP, Firewall, Address Lists — μια στατική εγγραφή MGMT συν dynamic ssh-stage1, ssh-stage2, ssh-stage3 και ssh-blacklist με χρονόμετρα αντίστροφης μέτρησης." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Απόδειξη ότι η παγίδα πυροδοτείται: ένας source που πιάστηκε στο port 22 περπάτησε μόνος του μέσα από <code>ssh-stage1/2/3</code> στο <code>ssh-blacklist</code> — όλα dynamic, όλα λήγοντα μόνα τους.</figcaption>
+  </figure>
 
   <!-- TAKEAWAYS -->
   <div class="takeaways">

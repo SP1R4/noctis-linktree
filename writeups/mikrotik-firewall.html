@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,6 +74,20 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .ui-shot .ui-step{display:inline-block;color:var(--accent);font-weight:800;margin-right:.55rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -96,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -196,6 +211,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <!-- 01 -->
   <p class="section-num">01</p>
   <h2 class="section-title">Connection Tracking — the Engine Under Everything</h2>
@@ -220,6 +243,13 @@
 
 <span class="cmt"># Every rule below that says connection-state= is consulting this table.</span></pre>
   </div>
+
+  <p class="wb-only">The same tracker in WinBox — <strong>IP → Firewall → Connections</strong>. Every row is one live connection with its state flags and timeout; this is the exact table every <code>connection-state=</code> rule consults.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-connections.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-connections.png" alt="WinBox IP, Firewall, Connections tab showing a live tracked connection with its state flags, protocol and endpoints." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Firewall → Connections — the live connection-tracking table. The state flags and the timeout column drive every rule below.</figcaption>
+  </figure>
 
   <div class="callout defender">
     <span class="callout-label">💡 Why State-First Is Also a Performance Rule</span>
@@ -257,6 +287,13 @@
 <span class="cmt"># Still connected? Good. Release Safe Mode (Ctrl+X again) to commit.</span></pre>
   </div>
 
+  <p class="wb-only">The same chain in WinBox — <strong>IP → Firewall → Filter Rules</strong>. Same six rules, same order, read top to bottom. Build it under Safe Mode and add the final drop <em>last</em>; the greyed row 0 is RouterOS's built-in FastTrack counter, not one of ours.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-input.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-input.png" alt="WinBox IP, Firewall, Filter Rules — the six input rules in order: accept est/rel, drop invalid, accept ICMP, mgmt access, LAN DNS, drop all else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>The whole input chain at a glance: accept est/rel → drop invalid → accept ICMP → mgmt access → LAN DNS → drop all else.</figcaption>
+  </figure>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — The Drop Rule Is a One-Way Door</span>
     <p>Rules 1–5 before rule 6 is not a style preference. Add the final drop <em>first</em> (or move it up while "reorganizing") and the moment it commits, your own session's packets stop matching anything above it — established saves an <em>existing</em> SSH session, but WinBox reconnects, DNS, and every future login die. This is the single most common way people brick remote MikroTiks. Safe Mode exists precisely for this; the second layer of protection is testing from a separate session <em>before</em> closing the one that made the change.</p>
@@ -288,6 +325,13 @@
 <span class="pc">[admin@MikroTik] /ip/firewall/filter></span> <span class="out">add chain=forward action=drop comment="drop all else"</span></pre>
   </div>
 
+  <p class="wb-only">The forward chain in WinBox — same window, <code>chain=forward</code>. The FastTrack rule, the inter-VLAN isolation drops, and the DSTNAT accept read exactly as the CLI built them.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-forward.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-forward.png" alt="WinBox Filter Rules, forward chain: fasttrack, accept est/rel, drop invalid, guest isolation, iot isolation, allow port-forwards, drop unsolicited WAN, LAN to internet, drop all else." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>The forward chain: FastTrack → accept est/rel → drop invalid → guest/IoT isolation → allow port-forwards → drop unsolicited WAN → LAN to internet → drop all else.</figcaption>
+  </figure>
+
   <div class="callout defender">
     <span class="callout-label">💡 connection-nat-state=dstnat Is the Port-Forward Post, Finished</span>
     <p>The <a href="mikrotik-port-forwarding.html">port-forwarding post</a> created dst-nat rules; this chain is what decides whether that traffic may actually pass. Matching <code>connection-nat-state=dstnat</code> instead of enumerating ports means every current and future port-forward is automatically allowed — and <em>only</em> port-forwards, because unsolicited WAN traffic that didn't hit a dst-nat rule fails the match and dies at the next rule. Add a forward, never touch the filter again.</p>
@@ -314,6 +358,13 @@
  0  forward  fasttrack-connection   84 812 331 90    71 224 118</span></pre>
   </div>
 
+  <p class="wb-only">The selective variant in WinBox — one FastTrack rule with <code>Src. Address</code> and <code>Dst. Address</code> both set to <code>!10.20.0.0/24</code>, so the guest subnet is excluded and its queues keep seeing traffic.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-fasttrack.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-fasttrack.png" alt="WinBox Filter Rules — the fasttrack non-guest rule with Src. Address and Dst. Address both showing negated 10.20.0.0/24." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Option B in the GUI: <code>fasttrack non-guest</code> shows <code>!10.20.0.0/24</code> in both address columns — everything <em>except</em> the guest VLAN is fasttracked, so its queues still shape it.</figcaption>
+  </figure>
+
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — "My Queues Show Zero Traffic"</span>
     <p>If queues report almost no traffic while users clearly saturate the line, FastTrack is eating the packets before the queue engine runs. The counters don't lie — they just count what they're allowed to see. Either scope the fasttrack rule around the traffic you shape (Option B), or accept that on that box you get FastTrack <em>or</em> QoS per flow, not both. The same applies to mangle-based routing: fasttracked flows ignore routing marks set after the first packet.</p>
@@ -339,6 +390,13 @@
 <span class="out">347</span>   <span class="cmt">← 347 bots banning themselves, zero admin effort</span></pre>
   </div>
 
+  <p class="wb-only">The staged trap in WinBox — four input rules on <code>dst-port 22</code>, each promoting a repeat source one list further with <code>add-src-to-address-list</code>. They sit <em>above</em> the mgmt accept; the action icon on the four port-22 rows is that write-to-a-list action — read them as a ladder up to the blacklist drop.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-sshtrap.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-sshtrap.png" alt="WinBox Filter Rules, input chain showing the staged SSH brute-force trap: drop blacklisted then add-src-to-address-list rules on dst-port 22 for stage3, stage2 and stage1." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>The ladder as filter rules on port 22: each <code>add-src-to-address-list</code> moves a repeat offender one stage closer to the blacklist, which the top trap rule then drops.</figcaption>
+  </figure>
+
   <p>The same primitive solves half of practical firewalling: a <code>MGMT</code> list you edit in one place instead of in five rules; a country allow-list fed by a script; a <code>wireguard-peers</code> list the VPN post will use. When a match criterion appears in more than one rule, it should probably be an address list.</p>
 
   <!-- 06 -->
@@ -358,6 +416,13 @@
   </table>
 
   <p>Then the honest test, same discipline as the <a href="mikrotik-vlans.html">VLAN post</a>: connect a laptop to the guest VLAN and <em>try to break in</em>. Ping the CCTV subnet (must fail), WinBox to the router (must fail), browse the internet (must work), then watch your attempts land in <code>filter print stats</code> on the isolation rules. A counter that incremented while you attacked is the only proof a drop rule ever gives you.</p>
+
+  <p class="wb-only">And the self-updating half, proven in WinBox — <strong>IP → Firewall → Address Lists</strong>. The static <code>MGMT</code> entry sits at the top; below it, dynamic (<code>D</code>) entries the brute-force trap wrote itself, each counting down its own timeout.</p>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-firewall/ui-addrlists.webp" type="image/webp"><img src="assets/mikrotik-firewall/ui-addrlists.png" alt="WinBox IP, Firewall, Address Lists — a static MGMT entry plus dynamic ssh-stage1, ssh-stage2, ssh-stage3 and ssh-blacklist entries with countdown timeouts." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>Proof the trap fires: a source caught on port 22 has walked itself through <code>ssh-stage1/2/3</code> into <code>ssh-blacklist</code> — all dynamic, all expiring on their own.</figcaption>
+  </figure>
 
   <p><strong>Going further:</strong> <a href="mikrotik-firewall-structure.html">rule order, jump chains &amp; performance</a> · <a href="mikrotik-dual-stack-firewall.html">the IPv6 holes an IPv4 firewall leaves</a> · <a href="mikrotik-dynamic-defenses.html">scan detection, port knocking &amp; limits</a> · <a href="mikrotik-firewall-templates.html">templates for villas, shops &amp; hotels</a>.</p>
 
