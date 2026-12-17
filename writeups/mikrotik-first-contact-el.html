@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="el" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,6 +76,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -98,6 +111,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -167,6 +181,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Ακολούθησε σε</span>
+    <div class="view-toggle" role="tablist" aria-label="Διάλεξε προβολή Terminal ή WinBox">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Μπες Μεσα — WinBox &amp; MAC-Connect</h2>
   <p class="section-thesis"><em>Δεν χρειάζεσαι IP για να φτάσεις ένα MikroTik. Το WinBox το ανακαλύπτει με MAC μέσω Layer 2, οπότε ακόμα και ένα box με λάθος config και καμία προσβάσιμη διεύθυνση είναι ένα κλικ μακριά — ο νούμερο ένα λόγος να κρατάς το WinBox στο toolbelt σου.</em></p>
@@ -181,6 +203,8 @@
           platform: MikroTik
            version: 7.15.3 (stable)</span></pre>
   </div>
+
+  <p class="wb-only">Αυτό το βήμα ζει <em>πριν</em> το login, στην οθόνη σύνδεσης του ίδιου του WinBox: η καρτέλα <strong>Neighbors</strong> εμφανίζει τη συσκευή με MAC και identity, και κλικ στο MAC (όχι το IP) συνδέει μέσω MAC-telnet στο Layer&nbsp;2 — ένα κουτί χωρίς προσβάσιμη διεύθυνση απέχει ένα κλικ. Δεν υπάρχει in-session παράθυρο γι' αυτό· είναι ο καλύτερος λόγος να κρατάς το WinBox στα εργαλεία σου.</p>
 
   <p class="section-num">02</p>
   <h2 class="section-title">Διαβασε το Default Config</h2>
@@ -201,6 +225,8 @@
 <span class="pc">[admin@MikroTik] &gt;</span> <span class="out">/ip address print</span>
 <span class="pc">[admin@MikroTik] &gt;</span> <span class="out">/interface bridge port print</span></pre>
   </div>
+
+  <p class="wb-only">Η ανάγνωση του default config είναι δουλειά CLI: <code>/export show-sensitive</code> για όλα, ή <code>/ip address print</code> και <code>/interface bridge port print</code> ένα subsystem τη φορά. Το <code>/export file=day0</code> γράφει ένα text config που σέρνεις έξω από το κουτί στο <strong>Files</strong> — αναγνώσιμο και diff-able, σε αντίθεση με το binary backup. Κράτα ένα πριν την πρώτη σου αλλαγή.</p>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Το <code>/export file=</code> Ειναι το Πρωτο σου Backup</span>
     <p>Το <code>/export file=day0</code> γράφει ένα κειμενικό config στο storage του router που μπορείς να τραβήξεις με drag-and-drop στο WinBox. Είναι αναγνώσιμο από άνθρωπο, diff-able, και version-controllable — σε αντίθεση με το binary <code>/system backup</code>. Πάρε ένα πριν την πρώτη σου αλλαγή ώστε να έχεις πάντα ένα γνωστό-καλό σημείο εκκίνησης. Περισσότερα στο <a href="mikrotik-backup.html">Backup και Ανακτηση</a>.</p>
@@ -220,6 +246,16 @@
 <span class="cmt"># (ή /user remove admin μόλις επιβεβαιώσεις ότι δουλεύει το νέο login)</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-identity.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-identity.png" alt="System Identity dialog with the name set to CORE-RTR." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Identity: δώσε όνομα στο κουτί (CORE-RTR εδώ) ώστε να αναγνωρίζεται σε Neighbors, logs και τη γραμμή τίτλου — το GUI αντίστοιχο του /system identity set name=.</figcaption>
+  </figure>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-users.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-users.png" alt="System Users window: the stock admin and a named full-group netadmin account." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Users: ο δικός σου λογαριασμός full-group (netadmin) δίπλα στον stock admin. Φτιάξε τον δικό σου, μπες με αυτόν, μετά disable ή remove τον admin — ποτέ μη δουλεύεις ως ο default.</figcaption>
+  </figure>
+
   <p class="section-num">04</p>
   <h2 class="section-title">Διευθυνσιοδοτηση &amp; Internet</h2>
   <p class="section-thesis"><em>Το default σε βάζει online μέσω DHCP στο ether1. Όταν χρειάζεσαι static addressing — οι περισσότερες εγκαταστάσεις επιχειρήσεων — να το ελάχιστο: μία διεύθυνση, ένα default route, και DNS.</em></p>
@@ -232,6 +268,11 @@
 # δικό σου σχήμα, π.χ. 10.10.0.1/24, και ενημέρωσε το network του DHCP server.</span>
 <span class="pc">&gt;</span> <span class="out">/ip address set [find interface=bridge] address=10.10.0.1/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-addresses.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-addresses.png" alt="IP Addresses window: dynamic WAN lease, LAN gateway on the bridge, and a static WAN example." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Addresses: το δυναμικό WAN lease στο ether1, το LAN gateway στο bridge (10.10.0.1/24), και ένα στατικό WAN παράδειγμα (203.0.113.10/29) για εγκαταστάσεις χωρίς DHCP.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Παγιδα — Το <code>allow-remote-requests</code> Γυρναει τον Router σε Open Resolver</span>
     <p>Βάλε <code>allow-remote-requests=yes</code> και ξέχασε έναν κανόνα firewall, και ο router σου απαντά DNS για όλο το internet — ένας αγαπημένος ενισχυτής reflection-DDoS και μια άμεση καταγγελία κατάχρησης. Αν το LAN χρειάζεται τον router ως resolver, ενεργοποίησέ το <strong>και</strong> μπλόκαρε UDP/TCP 53 στην αλυσίδα input του WAN. Κάνουμε ακριβώς αυτό στο <a href="mikrotik-hardening.html">Θωρακιση RouterOS</a>.</p>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,6 +75,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -97,6 +110,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -165,6 +179,14 @@
     </ul>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">Get In — WinBox &amp; MAC-Connect</h2>
   <p class="section-thesis"><em>You don't need an IP to reach a MikroTik. WinBox discovers it by MAC over Layer 2, so even a misconfigured box with no reachable address is one click away — the single best reason to keep WinBox on your toolbelt.</em></p>
@@ -179,6 +201,8 @@
           platform: MikroTik
            version: 7.15.3 (stable)</span></pre>
   </div>
+
+  <p class="wb-only">This step lives <em>before</em> login, on WinBox's own connect screen: the <strong>Neighbors</strong> tab lists the device by MAC and identity, and clicking the MAC (not the IP) connects over MAC-telnet at Layer&nbsp;2 — so a box with no reachable address is still one click away. There is no in-session window for it; it's the single best reason to keep WinBox on your toolbelt.</p>
 
   <p class="section-num">02</p>
   <h2 class="section-title">Read the Default Config</h2>
@@ -199,6 +223,8 @@
 <span class="pc">[admin@MikroTik] &gt;</span> <span class="out">/ip address print</span>
 <span class="pc">[admin@MikroTik] &gt;</span> <span class="out">/interface bridge port print</span></pre>
   </div>
+
+  <p class="wb-only">Reading the default config is a CLI job: <code>/export show-sensitive</code> for the whole thing, or <code>/ip address print</code> and <code>/interface bridge port print</code> one subsystem at a time. <code>/export file=day0</code> writes a text config you can drag off the box in <strong>Files</strong> — human-readable and diff-able, unlike the binary backup. Take one before your first change.</p>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — <code>/export file=</code> Is Your First Backup</span>
     <p><code>/export file=day0</code> writes a text config to the router's storage you can pull off with WinBox drag-and-drop. It's human-readable, diff-able, and version-controllable — unlike the binary <code>/system backup</code>. Take one before your first change so you always have a known-good starting point. More in <a href="mikrotik-backup.html">Backup and Recovery</a>.</p>
@@ -218,6 +244,16 @@
 <span class="cmt"># (or /user remove admin once you've confirmed the new login works)</span></pre>
   </div>
 
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-identity.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-identity.png" alt="System Identity dialog with the name set to CORE-RTR." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Identity: name the box (CORE-RTR here) so it is recognisable in Neighbors, logs and the title bar — the GUI twin of /system identity set name=.</figcaption>
+  </figure>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-users.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-users.png" alt="System Users window: the stock admin and a named full-group netadmin account." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>System → Users: your named full-group account (netadmin) beside the stock admin. Create yours, log in as it, then disable or remove admin — never operate as the default.</figcaption>
+  </figure>
+
   <p class="section-num">04</p>
   <h2 class="section-title">Addressing &amp; Internet</h2>
   <p class="section-thesis"><em>The default gets you online via DHCP on ether1. When you need static addressing — most business installs — here's the minimum: an address, a default route, and DNS.</em></p>
@@ -230,6 +266,11 @@
 # your scheme, e.g. 10.10.0.1/24, and update the DHCP server network.</span>
 <span class="pc">&gt;</span> <span class="out">/ip address set [find interface=bridge] address=10.10.0.1/24</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-first-contact/ui-addresses.webp" type="image/webp"><img src="assets/mikrotik-first-contact/ui-addresses.png" alt="IP Addresses window: dynamic WAN lease, LAN gateway on the bridge, and a static WAN example." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → Addresses: the dynamic WAN lease on ether1, the LAN gateway on the bridge (10.10.0.1/24), and a static WAN example (203.0.113.10/29) for installs that don't use DHCP.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — <code>allow-remote-requests</code> Turns the Router Into an Open Resolver</span>
     <p>Set <code>allow-remote-requests=yes</code> and forget a firewall rule, and your router answers DNS for the whole internet — a favourite reflection-DDoS amplifier and an instant abuse complaint. If the LAN needs the router as a resolver, enable it <strong>and</strong> block UDP/TCP 53 on the WAN input chain. We do exactly that in <a href="mikrotik-hardening.html">Securing RouterOS</a>.</p>
