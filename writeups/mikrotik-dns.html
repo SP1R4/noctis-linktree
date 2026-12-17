@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="terminal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -67,6 +67,19 @@
   .defender .callout-label{color:var(--defender);}
   .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
   .diagram-wrap svg{display:block;width:100%;height:auto;}
+  .ui-shot{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:#dcdcda;}
+  .ui-shot img{display:block;width:100%;height:auto;}
+  .ui-shot figcaption{font-family:var(--font-disp);font-weight:600;font-size:.74rem;letter-spacing:.02em;color:var(--body);background:var(--rule);padding:.5rem .9rem;}
+  .view-switch-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:0 0 2.4rem;}
+  .view-switch-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--body);}
+  .view-toggle{display:inline-flex;gap:.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:999px;padding:.25rem;}
+  .view-toggle .vt-btn{font-family:var(--font-disp);font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;border:none;background:none;color:var(--body);padding:.42rem 1.15rem;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .view-toggle .vt-btn.is-active{background:var(--accent);color:#fff;}
+  .view-toggle .vt-btn:hover:not(.is-active){color:var(--mid);}
+  html[data-view="winbox"] .term-wrap{display:none;}
+  html[data-view="terminal"] .ui-shot{display:none;}
+  html[data-view="winbox"] .term-only{display:none;}
+  html[data-view="terminal"] .wb-only{display:none;}
   kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
   .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
   .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
@@ -89,6 +102,7 @@
   footer a{color:var(--body);}footer a:hover{color:var(--accent);}
 </style>
 <script src="../js/theme.js"></script>
+<script src="../js/view-toggle.js"></script>
 <style>
   body.dark {
     --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
@@ -223,6 +237,14 @@
     </svg>
   </div>
 
+  <div class="view-switch-wrap">
+    <span class="view-switch-label">Follow along in</span>
+    <div class="view-toggle" role="tablist" aria-label="Choose Terminal or WinBox view">
+      <button type="button" class="vt-btn is-active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+      <button type="button" class="vt-btn" data-view="winbox" role="tab" aria-selected="false">WinBox</button>
+    </div>
+  </div>
+
   <p class="section-num">01</p>
   <h2 class="section-title">The Caching Resolver — And the Open-Resolver Trap</h2>
   <p class="section-thesis"><em>Enabling the resolver is one line. Enabling it for the whole internet is the same line with one wrong flag — and it makes you a DNS reflection amplifier. Turn it on, then immediately close port 53 to the outside.</em></p>
@@ -238,6 +260,11 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/firewall/filter add chain=input in-interface-list=WAN \</span>
 <span class="pc"></span> <span class="out">    protocol=tcp dst-port=53 action=drop</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dns/ui-dns.webp" type="image/webp"><img src="assets/mikrotik-dns/ui-dns.png" alt="WinBox IP DNS settings: upstream servers 1.1.1.1 and 9.9.9.9, DoH server configured with Verify DoH Certificate ticked, Allow Remote Requests on, cache nearly full." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DNS — the resolver settings: upstream servers, Allow Remote Requests on, and the DoH server with Verify DoH Certificate ticked. Static / Cache / Adlist open from the buttons on the right.</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — allow-remote-requests Without a Firewall = Amplifier</span>
     <p>This is the single most common MikroTik misconfiguration on the public internet. <code>allow-remote-requests=yes</code> doesn't mean "LAN only" — it means "answer anyone who can reach UDP 53". A short query returns a large answer, so an attacker spoofs a victim's source IP and your router floods them: classic DNS reflection/amplification. Your box ends up in abuse feeds and shunned. The flag is fine; it must <strong>always</strong> ship with an input-chain rule dropping 53 from the WAN interface list. Verify from outside with <code>dig @your-public-ip google.com</code> — it should time out.</p>
@@ -260,6 +287,11 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/dns/static add name=corp.lan type=FWD forward-to=10.0.0.5 \</span>
 <span class="pc"></span> <span class="out">    match-subdomain=yes</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dns/ui-static.webp" type="image/webp"><img src="assets/mikrotik-dns/ui-static.png" alt="WinBox IP DNS Static list: an A record, an AAAA record, a regexp wildcard entry and an FWD conditional-forward entry." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DNS → Static — more than A records: an AAAA, a regexp wildcard (.*\.internal\.lab\.lan), and an FWD entry that forwards corp.lan to an internal resolver (split-horizon).</figcaption>
+  </figure>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — Regex Entries Are Evaluated on Every Query</span>
     <p>A <code>regexp=</code> static entry is tested against <em>every</em> name the resolver sees, in order, before the cache answers. A handful is fine; dozens of greedy patterns measurably add latency to all resolution. Prefer exact <code>name=</code> entries and <code>match-subdomain=yes</code> where you can, and keep regex for the cases that genuinely need it. Anchor your patterns (<code>\\.lab\\.lan$</code>) so they don't match more than you meant — the same unanchored-regex trap that bites RouterOS scripting.</p>
@@ -279,6 +311,8 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/dns/set use-doh-server="https://cloudflare-dns.com/dns-query" \</span>
 <span class="pc"></span> <span class="out">    verify-doh-cert=yes</span></pre>
   </div>
+
+  <p class="wb-only">The DoH controls aren't a separate screen — they're the <strong>Use DoH Server</strong> field and the <strong>Verify DoH Certificate</strong> checkbox in the IP → DNS settings above. Leave the box ticked, and import the endpoint's CA first or validation fails closed.</p>
   <div class="callout gotcha">
     <span class="callout-label">⚠ Gotcha — DoH Needs the Clock, and the Chicken-and-Egg It Creates</span>
     <p>Certificate validation checks the cert's validity dates, so a router with a wrong clock rejects a perfectly good DoH cert — or, worse, you disable <code>verify-doh-cert</code> to "make it work" and now you have unauthenticated DoH, which is theatre. But NTP often resolves <em>its</em> server by name, which needs DNS, which you've just moved to DoH. Break the loop: set NTP by <strong>IP address</strong> (or use a static DNS entry for the NTP host), let the clock sync over plain DNS, then enable DoH. See the <a href="mikrotik-hardening.html">hardening</a> post for the boot-order discipline.</p>
@@ -297,6 +331,8 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/firewall/filter add chain=forward dst-address-list=blocked \</span>
 <span class="pc"></span> <span class="out">    action=drop comment="FQDN-based block"</span></pre>
   </div>
+
+  <p class="wb-only">FQDN blocking is two pieces WinBox shows elsewhere: <strong>IP → Firewall → Address Lists</strong> holds the <code>blocked</code> list (RouterOS resolves each name to its current IPs), and a forward-chain drop in <strong>IP → Firewall → Filter Rules</strong> matches <code>dst-address-list=blocked</code>. The regexp row in the Static list above is the name-level alternative.</p>
   <div class="term-wrap">
     <span class="term-label">RouterOS 7.15+ — DNS-level ad/tracker blocking</span>
     <pre class="term"><span class="cmt"># Load a hosts-format blocklist; matching names resolve to 0.0.0.0.</span>
@@ -305,6 +341,11 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/dns/adlist/reload</span>
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/dns/adlist/print</span>          <span class="cmt"># shows match-count per list</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dns/ui-adlist.webp" type="image/webp"><img src="assets/mikrotik-dns/ui-adlist.png" alt="WinBox IP DNS Adlist tab: the StevenBlack unified hosts list with SSL Verify yes and a name count of about 54,000." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DNS → Adlist (7.15+) — the StevenBlack unified hosts list loaded over HTTPS (SSL Verify on), ~54,000 names blocked at the resolver. Watch the RAM cost on small boxes.</figcaption>
+  </figure>
   <div class="callout defender">
     <span class="callout-label">💡 Pro Tip — Where Adlist Belongs (and Doesn't)</span>
     <p>Adlist is a real win for a guest or family network — fewer trackers, less malware-adjacent traffic, no client agent. But it eats RAM proportional to list size, so don't load a million-entry list onto a 16&nbsp;MB hEX. On small boxes, keep lists modest or push blocking to a dedicated Pi-hole/AdGuard and let the router just forward. And remember clients can bypass it by hard-coding their own DoH (8.8.8.8, 1.1.1.1 in the browser) — if you need enforcement, also redirect or block outbound 53/443-to-known-DoH, covered in the <a href="mikrotik-firewall.html">firewall</a> post.</p>
@@ -320,6 +361,11 @@
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/ip/firewall/address-list/print where list=blocked</span>  <span class="cmt"># FQDN → IPs</span>
 <span class="pc">[admin@edge] &gt;</span> <span class="out">/log/print where topics~"dns"</span></pre>
   </div>
+
+  <figure class="ui-shot">
+    <picture><source srcset="assets/mikrotik-dns/ui-cache.webp" type="image/webp"><img src="assets/mikrotik-dns/ui-cache.png" alt="WinBox IP DNS Cache tab: static entries flagged S alongside dynamically cached A and AAAA records with their TTLs counting down." loading="lazy" width="1400" height="738"></picture>
+    <figcaption>IP → DNS → Cache — the live cache: the static entries (flagged S) sit next to records the resolver has fetched, each with its TTL counting down.</figcaption>
+  </figure>
   <table class="cheat">
     <thead><tr><th>Setting</th><th>Why it matters</th></tr></thead>
     <tbody>
