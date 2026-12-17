@@ -1620,7 +1620,7 @@
       "routing"
     ],
     "html": "writeups/mikrotik-routing-rules.html",
-    "reading_time": 5,
+    "reading_time": 6,
     "title_el": "MikroTik: Policy Routing με Rules & Mangle",
     "description_el": "Τα δύο εργαλεία policy-routing του RouterOS — ελαφριά routing rules και connection-aware mangle routing-marks — πότε να χρησιμοποιήσεις ποιο, το pattern connection-mark-μετα-routing-mark που κρατά ένα flow καρφωμένο σε ένα WAN, και NAT ανά WAN.",
     "html_el": "writeups/mikrotik-routing-rules-el.html"
