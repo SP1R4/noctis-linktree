@@ -458,8 +458,8 @@ nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'.
 nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'...'</span> --kerberoasting kerb.txt
 nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'...'</span> --asreproast asrep.txt
 
-<span class="cmt"># delegation, the quiet path to privilege</span>
-nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'...'</span> --trusted-for-delegation
+<span class="cmt"># delegation, the quiet path to privilege — one flag now covers every type
+# (the old --trusted-for-delegation was folded into --find-delegation)</span>
 nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'...'</span> --find-delegation
 
 <span class="cmt"># read secrets AD hands out to anyone with the right to read them</span>
@@ -471,7 +471,7 @@ nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'.
 nxc ldap <span class="key">dc01.corp.local</span> -u jdoe -p <span class="pc">'...'</span> --password-never-expires</pre>
   </div>
 
-  <p>The move that wins AD engagements is <code>--bloodhound --collection All</code> early, then <code>--kerberoasting</code> and a delegation check while the graph loads. A single roastable service account with a weak password, or one account marked <code>--trusted-for-delegation</code>, is frequently the whole path to Domain Admin &mdash; and nxc hands you both from one credential without ever touching a member host. The <code>--gmsa</code> and <code>--laps</code> reads are the quiet escalation: AD will hand a correctly-entitled account the managed password of a service account or the local-admin password of every workstation, and reading it is indistinguishable from legitimate use.</p>
+  <p>The move that wins AD engagements is <code>--bloodhound --collection All</code> early, then <code>--kerberoasting</code> and a delegation check while the graph loads. A single roastable service account with a weak password, or one account surfaced by <code>--find-delegation</code>, is frequently the whole path to Domain Admin &mdash; and nxc hands you both from one credential without ever touching a member host. The <code>--gmsa</code> and <code>--laps</code> reads are the quiet escalation: AD will hand a correctly-entitled account the managed password of a service account or the local-admin password of every workstation, and reading it is indistinguishable from legitimate use.</p>
 
   <!-- 08 -->
   <p class="section-num">08</p>
@@ -552,6 +552,27 @@ nxc smb <span class="key">10.0.0.10</span> -u admin -H <span class="pc">'...'</s
 
   <!-- 11 -->
   <p class="section-num">11</p>
+  <h2 class="section-title">Two Things the Config File Changes</h2>
+  <p class="section-thesis"><em>The flags are only half the tool. <code>~/.nxc/nxc.conf</code> holds two settings that matter for a professional engagement — one that keeps secrets out of your terminal and reports, and one that quietly turns every login into a defender-posture reading you can hand back as a finding.</em></p>
+
+  <h3 class="sub">audit_mode — stop printing the loot</h3>
+  <p>Everything in &sect;06 and &sect;07 prints secrets: hashes, cracked passwords, LAPS and gMSA values, straight to your terminal and into the log file. That is exactly the material the house rule says never to leave in plaintext — and a screen-share, a demo, or a report screenshot leaks it by accident. The config has a switch for this:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">~/.nxc/nxc.conf — mask secrets in output</span>
+    <pre class="term"><span class="cmt"># any non-empty string turns it on; that string becomes the mask</span>
+<span class="key">[nxc]</span>
+audit_mode = *
+reveal_chars_of_pwd = 0      <span class="cmt"># or e.g. 2 to show the first couple of chars</span></pre>
+  </div>
+
+  <p>With <code>audit_mode</code> set, nxc runs exactly as before but every secret it would print is replaced by the mask (optionally keeping the first <code>reveal_chars_of_pwd</code> characters for correlation). The hashes still land in the database for replay by <code>cred_id</code> — you simply stop spraying them across your scrollback. It is the one-line answer to &ldquo;demo the finding without putting a domain admin hash on the projector.&rdquo;</p>
+
+  <h3 class="sub">The posture read you get for free</h3>
+  <p>Point the <code>ldap</code> protocol at a DC and, before any enumeration, nxc now reports two hardening facts about that server: whether it <strong>enforces LDAP signing</strong>, and whether LDAPS <strong>channel binding</strong> is <code>Always</code>, <code>When Supported</code>, or off. Those two settings are precisely what decides whether the NTLM-relay-to-LDAP class of attack is even possible against the domain — so the same read that starts an engagement is also the finding you write for the defender. A DC showing <code>channel binding:Always</code> and signing required is a hardened one; anything less is a line in the report with a known remediation. The tool that maps the attack surface also measures the fix.</p>
+
+  <!-- 12 -->
+  <p class="section-num">12</p>
   <h2 class="section-title">Running It Like You Mean It</h2>
   <p class="section-thesis"><em>nxc is loud by default. The difference between a professional run and a noisy one is entirely in the flags you add, not the ones you accept.</em></p>
 
@@ -576,6 +597,8 @@ nxc smb <span class="key">10.0.0.10</span> -u admin -H <span class="pc">'...'</s
       <li><strong>LDAP is the quietest and most valuable protocol</strong> &mdash; BloodHound, Kerberoasting, delegation, gMSA and LAPS all come from one credential without touching a host.</li>
       <li>A module's name does not tell you whether it checks or changes. Read <code>--options</code>, and the source, before you run one on anything you did not build.</li>
       <li>The <code>~/.nxc</code> database is engagement memory. One workspace per client, cross-protocol credential replay, and an <code>export</code> straight into the report.</li>
+      <li>Set <code>audit_mode</code> in <code>~/.nxc/nxc.conf</code> so secrets are masked in output &mdash; the hashes still reach the database, they just stop landing in your scrollback, logs and screenshots.</li>
+      <li>The LDAP connect is also a free posture read: <strong>LDAP signing</strong> and <strong>channel binding</strong> status say whether relay-to-LDAP is possible &mdash; the same line starts the attack and writes the defender's finding.</li>
     </ol>
   </div>
 
