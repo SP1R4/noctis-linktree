@@ -259,6 +259,64 @@
     <p>Το VRRP προστατεύει το gateway, αλλά ο backup είναι χρήσιμος μόνο αν μπορεί πραγματικά να κάνει route ό,τι έκανε ο master — ίδιο NAT, ίδιο firewall, ίδια static routes, ίδιες επιλογές DHCP. Το κλασικό outage είναι ένα failover σε έναν backup που ποτέ δεν κρατήθηκε ενημερωμένος. Αντιμετώπισε το ζευγάρι ως μία μονάδα: άλλαξε και τα δύο μαζί, και σκέψου να τα οδηγείς και τα δύο από το ίδιο template στο <a href="mikrotik-fleet.html">διαχειριση fleet</a>. Αυτή είναι ακριβώς η πειθαρχία στην οποία στηρίχθηκε το <a href="cisco-field-hotel.html">field build ξενοδοχείου</a>.</p>
   </div>
 
+  <p class="section-num">04</p>
+  <h2 class="section-title">Active/Active — Σταματα να Αφηνεις τον Backup Αδρανη</h2>
+  <p class="section-thesis"><em>Ένα ζεύγος VRRP σπαταλά έναν ολόκληρο router: ο backup δεν προωθεί τίποτα μέχρι να πεθάνει ο master. Δύο instances με αντεστραμμένες priorities μετατρέπουν το ζεύγος σε fabric load-sharing όπου και τα δύο κουτιά κουβαλούν κίνηση σε κανονική λειτουργία.</em></p>
+  <div class="term-wrap">
+    <span class="term-label">Router A — master του VRID 10, backup του VRID 20</span>
+    <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-a interface=bridge vrid=10 priority=200 version=3</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-b interface=bridge vrid=20 priority=100 version=3</span>
+<span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.1/24 interface=vrrp-a</span>     <span class="cmt"># gateway για τους μισούς clients</span>
+<span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.254/24 interface=vrrp-b</span>   <span class="cmt"># gateway για τους άλλους μισούς</span>
+<span class="cmt"># Ο Router B είναι η κατοπτρική εικόνα: priority 100 στο VRID 10, priority 200 στο VRID 20.
+# Δώσε στους μισούς DHCP clients gateway .1 και στους μισούς .254 (δύο pools, ή δύο VLAN).
+# Και οι δύο routers προωθούν σε κανονική λειτουργία· ο καθένας απορροφά το 100% σε αστοχία.</span></pre>
+  </div>
+  <p class="wb-only">Στο WinBox αυτό είναι δύο γραμμές στο <strong>Interfaces → VRRP</strong> σε κάθε κουτί, με τις priorities αντεστραμμένες μεταξύ των δύο routers — <code>vrrp-a</code> RM στον Router A, <code>vrrp-b</code> RM στον Router B. Κάθε VRID είναι δική του εκλογή με δικό του virtual MAC (VRID 10 → <code>00:00:5E:00:01:0A</code>, VRID 20 → <code>00:00:5E:00:01:14</code>), οπότε τα δύο groups δεν συγκρούονται ποτέ. Ένα lab box μπορεί πάντα να είναι master και των δύο — ο διαχωρισμός εμφανίζεται μόνο με το πραγματικό ζεύγος.</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγιδα — Το Active/Active Διπλασιαζει την Επιφανεια Αστοχιας που Πρεπει να Σκεφτεις</span>
+    <p>Το load-sharing δεν είναι δωρεάν ανθεκτικότητα. Ένας client κάνει failover μόνο όταν πεθαίνει ο master του <em>δικού του</em> gateway, οπότε ένας άνισος διαχωρισμός clients σημαίνει άνισο blast radius — βάλε τους θορυβώδεις γείτονες και το ήσυχο γραφείο στο ίδιο VIP και ο θάνατος ενός router ρίχνει το λάθος μισό. Κράτα τα δύο pools γνήσια ισορροπημένα, διαστασιολόγησε κάθε router ώστε να κουβαλά <em>όλο</em> το φορτίο μόνος του (είσαι πίσω σε ένα κουτί σε κάθε failover), και ποτέ μην ξαναχρησιμοποιήσεις VRID στα δύο groups — ίδιο VRID στο segment είναι η παγίδα διπλού master από το §01, με επιπλέον βήματα.</p>
+  </div>
+
+  <p class="section-num">05</p>
+  <h2 class="section-title">VRRPv3 για IPv6 — Το Δευτερο Gateway που Ξεχνα το Dual-Stack</h2>
+  <p class="section-thesis"><em>Σε ένα dual-stack LAN το IPv6 default gateway είναι δικό του single point of failure, και ό,τι χτίστηκε παραπάνω προστατεύει μόνο το IPv4. Το RouterOS κουβαλά το v6 στο ίδιο VRRPv3 — αλλά ως ξεχωριστό instance που πρέπει όντως να δημιουργήσεις.</em></p>
+  <div class="term-wrap">
+    <span class="term-label">Ενα παραλληλο instance για IPv6 — προσεξε το <code>v3-protocol=ipv6</code></span>
+    <pre class="term"><span class="cmt"># Ίδιο bridge, ένα ξεχωριστό instance που μιλά την v6 πλευρά του VRRPv3.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-lan6 interface=bridge vrid=20 version=3 v3-protocol=ipv6 priority=200</span>
+<span class="pc">&gt;</span> <span class="out">/ipv6 address add address=fd00:10::1/64 interface=vrrp-lan6 advertise=yes</span>
+<span class="cmt"># Το virtual MAC έρχεται από ΔΙΑΦΟΡΕΤΙΚΗ θυρίδα OUI από το IPv4:
+#   IPv4 VRRP → 00:00:5E:00:01:VRID     IPv6 VRRP → 00:00:5E:00:02:VRID
+# οπότε ένα IPv4 κι ένα IPv6 instance μπορούν να μοιράζονται ακόμα και το ίδιο VRID χωρίς σύγκρουση.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp print detail where name=vrrp-lan6</span>   <span class="cmt"># επιβεβαίωσε v3-protocol=ipv6</span></pre>
+  </div>
+  <p class="wb-only">Στο WinBox η μόνη διαφορά από τη γραμμή IPv4 είναι το πεδίο <strong>V3 Protocol</strong> στο <code>ipv6</code> στο instance VRRP, και η κοινή διεύθυνση προστίθεται στο <strong>IPv6 → Addresses</strong> (όχι IP → Addresses) δεμένη στο <code>vrrp-lan6</code>. Η στήλη flag συμπεριφέρεται ακριβώς όπως το v4: <code>RM</code> στο κουτί υψηλότερης priority.</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγιδα — Το v6 Gateway που Χρησιμοποιουν Οντως οι Hosts Ειναι το Router Advertisement</span>
+    <p>Οι IPv6 hosts δεν διαβάζουν κάποια επιλογή DHCP για gateway — υιοθετούν όποιον στέλνει το Router Advertisement. Οπότε το RA για το segment πρέπει να προέρχεται από τη διεύθυνση <em>VRRP</em>, όχι από το link-local του κάθε router, αλλιώς οι clients ακολουθούν τον φυσικό master και χάνουν το gateway στο failover ακριβώς σαν να μην είχες τρέξει ποτέ VRRP. Διαφήμισε το prefix από το interface <code>vrrp-lan6</code>, κράτα το RA config και των δύο routers πανομοιότυπο, και θυμήσου ότι αυτό είναι ένα <em>δεύτερο</em> failover domain προς δοκιμή — ένα dual-stack δίκτυο που δοκίμασε failover μόνο σε IPv4 έχει μισή απάντηση.</p>
+  </div>
+
+  <p class="section-num">06</p>
+  <h2 class="section-title">Stateful Failover — Κρατα Ζωντανα τα Downloads και τις Κλησεις</h2>
+  <p class="section-thesis"><em>Το απλό VRRP μετακινεί τη διεύθυνση gateway σε ένα δευτερόλεπτο, αλλά κάθε ζωντανή σύνδεση σπάει: ο πίνακας connection-tracking ζει μόνο στον παλιό master. Το RouterOS 7.x μπορεί να τον στείλει στον backup ώστε τα flows να επιβιώσουν της αλλαγής.</em></p>
+  <p>Το failover που χτίσαμε είναι αόρατο στις <em>νέες</em> συνδέσεις και βάναυσο στις υπάρχουσες. Το VRRP παραδίδει το VIP και το virtual MAC στον backup σε ~1s, αλλά ο backup έχει άδειο πίνακα conntrack — κανένα NAT mapping, καμία established-state εγγραφή. Τη στιγμή που αναλαμβάνει, ένα μεγάλο download, ένα session SSH ή μια κλήση SIP φτάνει σε έναν router χωρίς state γι' αυτό και πέφτει· ο client πρέπει να ξαναστήσει. Για web browsing είναι ένα ανοιγόκλεισμα· για VoIP ή μεταφορά πολλών gigabyte είναι το ακουστό "η κλήση έπεσε όταν απέτυχε ο router".</p>
+  <div class="term-wrap">
+    <span class="term-label">Καθρεφτισε τον πινακα connection-tracking στον backup</span>
+    <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp set vrrp-lan sync-connection-tracking=yes</span>
+<span class="cmt"># Ο master τώρα στέλνει τον πίνακα conntrack στον backup· το mode
+# είναι by default passive-active — ο backup κρατά ένα παθητικό αντίγραφο και
+# το προάγει τη στιγμή που γίνεται master.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp print detail</span>
+<span class="out">   ... version=3 v3-protocol=ipv4 sync-connection-tracking=yes
+       connection-tracking-mode=passive-active</span></pre>
+  </div>
+  <p class="wb-only">Στην καρτέλα <strong>General</strong> του instance VRRP, τσέκαρε το <strong>Sync Connection Tracking</strong>· το <em>Connection Tracking Mode</em> δείχνει <code>passive-active</code>. Βάλ' το και στους δύο routers. Δεν υπάρχει default στήλη γι' αυτό — ζει στο dialog επεξεργασίας του instance, που ένα lab box μπορεί να δείξει αλλά όχι να αποδείξει το sync (χρειάζεται τον ζωντανό peer).</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγιδα — Το Sync Δεν Ειναι Δωρεαν, και Ειναι Ανουσιο Χωρις Ιδια Rules</span>
+    <p>Το conntrack sync προσθέτει κίνηση μεταξύ routers ανάλογη με το churn των συνδέσεών σου, και μια συγχρονισμένη εγγραφή σημαίνει κάτι στον backup μόνο αν αυτός ο router τρέχει τα <em>ίδια</em> NAT και firewall rules — μια καθρεφτισμένη εγγραφή state που δείχνει σε ένα NAT rule που ο backup δεν έχει είναι νεκρή με την άφιξη. Χρειάζεται επίσης μια αξιόπιστη διαδρομή μεταξύ των δύο routers για να κουβαλήσει το sync. Άναψέ το εκεί που η stateful συνέχεια όντως αξίζει το κόστος της — ένα site VoIP, ένα workload μεγάλων μεταφορών — και στηρίξου στην πειθαρχία lockstep-config παρακάτω, γιατί το sync κάνει το config drift να αποτυγχάνει <em>σιωπηλά</em> αντί για θορυβωδώς.</p>
+  </div>
+
   <div class="takeaways">
     <p class="takeaways-title">Βασικα Συμπερασματα</p>
     <ol>
@@ -268,6 +326,9 @@
       <li><strong>Το preemption είναι επιλογή:</strong> ξαναπάρε τον ρόλο master για προβλεψιμότητα, ή άφησέ το για ένα λιγότερο τίναγμα στην ανάκτηση.</li>
       <li><strong>Το απλό VRRP αγνοεί νεκρό uplink.</strong> Χρησιμοποίησε netwatch για να ρίξεις την priority όταν αποτυγχάνει το WAN ώστε ένα box ζωντανός-router/νεκρό-WAN να υποβιβάζεται μόνο του.</li>
       <li><strong>Κράτα τα configs και των δύο routers πανομοιότυπα.</strong> Ένας backup που δεν μπορεί να κάνει route ό,τι έκανε ο master είναι ψεύτικη αίσθηση ασφάλειας.</li>
+      <li><strong>Το active/active κερδίζει τον ψυχρό backup.</strong> Δύο VRIDs με αντεστραμμένες priorities αφήνουν και τους δύο routers να προωθούν σε κανονική λειτουργία — αλλά διαστασιολόγησε τον καθένα να κουβαλά όλο το φορτίο μόνος, γιατί το failover σε ξαναβάζει σε ένα κουτί.</li>
+      <li><strong>Το IPv6 είναι ένα δεύτερο domain VRRP.</strong> Ένα dual-stack LAN χρειάζεται ένα παράλληλο instance <code>v3-protocol=ipv6</code>, διαφημισμένο μέσω RA από την εικονική διεύθυνση — το failover μόνο-v4 αφήνει το v6 gateway απροστάτευτο.</li>
+      <li><strong>Το stateful failover κρατά τα flows ζωντανά.</strong> Το <code>sync-connection-tracking=yes</code> καθρεφτίζει το conntrack ώστε downloads και κλήσεις να επιβιώνουν της αλλαγής — αξίζει για VoIP/μεγάλες μεταφορές, και κάνει τα ίδια configs υποχρεωτικά, όχι απλώς συνετά.</li>
     </ol>
   </div>
 

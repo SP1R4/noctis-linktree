@@ -310,6 +310,64 @@
     <p>VRRP protects the gateway, but the backup is only useful if it can actually route what the master did — same NAT, same firewall, same static routes, same DHCP options. The classic outage is a failover onto a backup that was never kept current. Treat the pair as one unit: change both together, and consider driving both from the same template in <a href="mikrotik-fleet.html">fleet management</a>. This is exactly the discipline the <a href="cisco-field-hotel.html">hotel field build</a> leaned on.</p>
   </div>
 
+  <p class="section-num">04</p>
+  <h2 class="section-title">Active/Active — Stop Letting the Backup Idle</h2>
+  <p class="section-thesis"><em>One VRRP pair wastes a whole router: the backup forwards nothing until the master dies. Two instances with swapped priorities turn the pair into a load-sharing fabric where both boxes carry traffic in steady state.</em></p>
+  <div class="term-wrap">
+    <span class="term-label">Router A — master of VRID 10, backup of VRID 20</span>
+    <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-a interface=bridge vrid=10 priority=200 version=3</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-b interface=bridge vrid=20 priority=100 version=3</span>
+<span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.1/24 interface=vrrp-a</span>     <span class="cmt"># gateway for half the clients</span>
+<span class="pc">&gt;</span> <span class="out">/ip address add address=10.10.0.254/24 interface=vrrp-b</span>   <span class="cmt"># gateway for the other half</span>
+<span class="cmt"># Router B is the mirror image: priority 100 on VRID 10, priority 200 on VRID 20.
+# Hand half your DHCP clients gateway .1 and half .254 (two pools, or two VLANs).
+# Both routers forward in normal operation; either absorbs 100% on a failure.</span></pre>
+  </div>
+  <p class="wb-only">In WinBox this is two rows under <strong>Interfaces → VRRP</strong> on each box, with the priorities swapped between the two routers — <code>vrrp-a</code> RM on Router A, <code>vrrp-b</code> RM on Router B. Each VRID is its own election with its own virtual MAC (VRID 10 → <code>00:00:5E:00:01:0A</code>, VRID 20 → <code>00:00:5E:00:01:14</code>), so the two groups never collide. A single lab box can only ever be master of both — the split only appears with the real pair.</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — Active/Active Doubles the Failure Surface You Have to Reason About</span>
+    <p>Load-sharing is not free resilience. A client only fails over when <em>its own</em> gateway's master dies, so an uneven client split means an uneven blast radius — put your noisy neighbours and your quiet office on the same VIP and one router's death takes out the wrong half. Keep the two pools genuinely balanced, size each router to carry the <em>whole</em> load alone (you are back to one box during any failover), and never reuse a VRID across the two groups — same VRID on the segment is the duplicate-master trap from §01, now with extra steps.</p>
+  </div>
+
+  <p class="section-num">05</p>
+  <h2 class="section-title">VRRPv3 for IPv6 — The Second Gateway Dual-Stack Forgets</h2>
+  <p class="section-thesis"><em>On a dual-stack LAN the IPv6 default gateway is its own single point of failure, and everything built above protects only IPv4. RouterOS carries v6 in the same VRRPv3 — but as a separate instance you have to actually create.</em></p>
+  <div class="term-wrap">
+    <span class="term-label">A parallel instance for IPv6 — note <code>v3-protocol=ipv6</code></span>
+    <pre class="term"><span class="cmt"># Same bridge, a distinct instance speaking the v6 side of VRRPv3.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp add name=vrrp-lan6 interface=bridge vrid=20 version=3 v3-protocol=ipv6 priority=200</span>
+<span class="pc">&gt;</span> <span class="out">/ipv6 address add address=fd00:10::1/64 interface=vrrp-lan6 advertise=yes</span>
+<span class="cmt"># The virtual MAC comes from a DIFFERENT OUI slot than IPv4:
+#   IPv4 VRRP → 00:00:5E:00:01:VRID     IPv6 VRRP → 00:00:5E:00:02:VRID
+# so an IPv4 and an IPv6 instance can even share the same VRID without colliding.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp print detail where name=vrrp-lan6</span>   <span class="cmt"># confirm v3-protocol=ipv6</span></pre>
+  </div>
+  <p class="wb-only">In WinBox the only difference from the IPv4 row is the <strong>V3 Protocol</strong> field set to <code>ipv6</code> on the VRRP instance, and the shared address added under <strong>IPv6 → Addresses</strong> (not IP → Addresses) bound to <code>vrrp-lan6</code>. The flag column behaves exactly as v4: <code>RM</code> on the higher-priority box.</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — The v6 Gateway Hosts Actually Use Is the Router Advertisement</span>
+    <p>IPv6 hosts don't read your DHCP option for a gateway — they adopt whoever sends the Router Advertisement. So the RA for the segment must originate from the <em>VRRP</em> address, not each router's own link-local, or clients track the physical master and lose the gateway on failover exactly as if you'd never run VRRP. Advertise the prefix from the <code>vrrp-lan6</code> interface, keep both routers' RA config identical, and remember this is a <em>second</em> failover domain to test — a dual-stack network that only ever failover-tested IPv4 has half an answer.</p>
+  </div>
+
+  <p class="section-num">06</p>
+  <h2 class="section-title">Stateful Failover — Keep the Downloads and Calls Alive</h2>
+  <p class="section-thesis"><em>Plain VRRP moves the gateway address in a second, but every live connection still breaks: the connection-tracking table lives only on the old master. RouterOS 7.x can stream it to the backup so flows survive the switch.</em></p>
+  <p>The failover we built is invisible to <em>new</em> connections and brutal to existing ones. VRRP hands the VIP and virtual MAC to the backup in ~1s, but the backup has an empty conntrack table — no NAT mappings, no established-state entries. The instant it takes over, a long download, an SSH session or a SIP call arrives at a router with no state for it and is dropped; the client has to re-establish. For web browsing that's a blink; for VoIP or a multi-gigabyte transfer it's the audible "the call dropped when the router failed."</p>
+  <div class="term-wrap">
+    <span class="term-label">Mirror the connection-tracking table to the backup</span>
+    <pre class="term"><span class="pc">&gt;</span> <span class="out">/interface vrrp set vrrp-lan sync-connection-tracking=yes</span>
+<span class="cmt"># The master now streams its conntrack table to the backup; the mode
+# defaults to passive-active — the backup holds a passive copy and
+# promotes it the moment it becomes master.</span>
+<span class="pc">&gt;</span> <span class="out">/interface vrrp print detail</span>
+<span class="out">   ... version=3 v3-protocol=ipv4 sync-connection-tracking=yes
+       connection-tracking-mode=passive-active</span></pre>
+  </div>
+  <p class="wb-only">On the VRRP instance's <strong>General</strong> tab, tick <strong>Sync Connection Tracking</strong>; <em>Connection Tracking Mode</em> shows <code>passive-active</code>. Set it on both routers. There is no default column for it — it lives in the instance's edit dialog, which a single lab box can show but can't demonstrate syncing (that needs the live peer).</p>
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — Sync Isn't Free, and It's Meaningless Without Matching Rules</span>
+    <p>Conntrack sync adds inter-router traffic proportional to your connection churn, and a synced entry only means something on the backup if that router runs the <em>same</em> NAT and firewall rules — a mirrored state entry pointing at a NAT rule the backup doesn't have is dead on arrival. It also needs a reliable path between the two routers to carry the sync. Turn it on where stateful continuity actually earns its cost — a VoIP site, a long-transfer workload — and lean on the lockstep-config discipline below, because sync makes config drift fail <em>silently</em> instead of loudly.</p>
+  </div>
+
   <div class="takeaways">
     <p class="takeaways-title">Takeaways</p>
     <ol>
@@ -319,6 +377,9 @@
       <li><strong>Preemption is a choice:</strong> reclaim mastership for predictability, or leave it for one fewer blip on recovery.</li>
       <li><strong>Plain VRRP ignores a dead uplink.</strong> Use netwatch to drop priority when the WAN fails so a live-router/dead-WAN box demotes itself.</li>
       <li><strong>Keep both routers' configs identical.</strong> A backup that can't route what the master did is a false sense of security.</li>
+      <li><strong>Active/active beats a cold backup.</strong> Two VRIDs with swapped priorities let both routers forward in steady state — but size each to carry the whole load alone, because failover puts you back on one box.</li>
+      <li><strong>IPv6 is a second VRRP domain.</strong> A dual-stack LAN needs a parallel <code>v3-protocol=ipv6</code> instance, advertised via RA from the virtual address — v4-only failover leaves the v6 gateway unprotected.</li>
+      <li><strong>Stateful failover keeps flows alive.</strong> <code>sync-connection-tracking=yes</code> mirrors conntrack so downloads and calls survive the switch — worth it for VoIP/long transfers, and it makes matching configs mandatory, not just advisable.</li>
     </ol>
   </div>
 
