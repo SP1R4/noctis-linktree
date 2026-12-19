@@ -10,7 +10,7 @@
       "security"
     ],
     "html": "writeups/cisco-dhcp-security.html",
-    "reading_time": 16,
+    "reading_time": 19,
     "title_el": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard — Ο Πίνακας Bindings της L2",
     "description_el": "Ο πίνακας bindings της L2 και τα τρία features που ζουν πάνω του — το DHCP snooping τον χτίζει, το Dynamic ARP Inspection και το IP Source Guard τον επιβάλλουν — μαζί με όλο το IPv6 παράλληλο stack (RA Guard, DHCPv6 Guard, IPv6 Source Guard) που ένα dual-stack δίκτυο αφήνει ορθάνοιχτο.",
     "html_el": "writeups/cisco-dhcp-security-el.html"
@@ -25,7 +25,7 @@
       "security"
     ],
     "html": "writeups/wifi-security-roaming.html",
-    "reading_time": 13,
+    "reading_time": 18,
     "title_el": "Ασφάλεια & Roaming Wi-Fi: WPA3, PMF και Fast Transition",
     "description_el": "Δύο ορθογώνια προβλήματα Wi-Fi, ένα post: εμπιστοσύνη (το SAE του WPA3 σκοτώνει το offline σπάσιμο του handshake, το 802.11w σταματά deauth και evil-twin) και κινητικότητα (802.11k/v/r για roaming μεταξύ AP χωρίς να πέφτει η κλήση). Vendor-neutral, με τα transition-mode και old-client gotchas που δαγκώνουν σε πραγματικά deployments.",
     "html_el": "writeups/wifi-security-roaming-el.html"
@@ -89,7 +89,7 @@
       "active-directory",
       "tooling"
     ],
-    "reading_time": 22
+    "reading_time": 24
   },
   {
     "slug": "mikrotik-inline-tap",
@@ -1787,7 +1787,7 @@
       "routing"
     ],
     "html": "writeups/mikrotik-vrrp.html",
-    "reading_time": 6,
+    "reading_time": 12,
     "title_el": "MikroTik: VRRP First-Hop Redundancy",
     "description_el": "Δύο boxes RouterOS, ένα εικονικό gateway — VRRP ώστε το LAN να κρατά το default gateway του όταν πεθαίνει ένας router, με priorities, preemption, και το κόλπο interface-tracking που κάνει failover σε νεκρό WAN, όχι μόνο σε νεκρό router.",
     "html_el": "writeups/mikrotik-vrrp-el.html"
