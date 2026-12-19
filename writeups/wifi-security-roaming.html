@@ -292,6 +292,43 @@
 
   <!-- 07 -->
   <p class="section-num">07</p>
+  <h2 class="section-title">The Two Gaps WPA3-Personal Still Leaves</h2>
+  <p class="section-thesis"><em>SAE fixed the offline crack, but it says nothing about open networks and nothing about an evil twin that already knows the shared password. Two newer, less-deployed pieces of WPA3 close exactly those two holes — and almost nobody turns them on.</em></p>
+
+  <p><strong>Enhanced Open (OWE)</strong> is for the SSID you deliberately leave passwordless — guest, café, lobby. A classic open network is cleartext: anyone in range reads every packet. <strong>Opportunistic Wireless Encryption</strong> (RFC 8110) keeps the "no password" user experience but runs an unauthenticated Diffie-Hellman at association, so each client gets a unique encryption key and the passive sniffer sees ciphertext. It does <em>not</em> authenticate the AP — it's still an open network, so it needs PMF alongside it and doesn't stop an evil twin — but it turns "the guest Wi-Fi is a public broadcast" into "the guest Wi-Fi is at least private per-client," for free.</p>
+
+  <p><strong>SAE-PK</strong> attacks the one case plain WPA3-Personal can't: a <em>public</em> password. The moment a password is printed on a café wall or a hotel card, an attacker who reads it can stand up an evil twin with the same SSID and PSK and clients will happily associate. SAE-PK binds the network to an AP-held <em>private key</em> whose fingerprint is encoded into the password itself, so the AP must prove possession of that key during SAE. An evil twin that knows the password still can't forge the signature, and a correctly configured client refuses it. It's the Personal-mode answer to the evil twin that §04's server-cert pinning is for Enterprise.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — Both Are Opt-In and Client Support Is Uneven</span>
+    <p>Neither is on by default and both lean on recent clients. OWE usually ships as an <em>OWE-transition</em> mode (a hidden OWE BSS paired with a legacy open one) so old devices still connect — and like WPA3-transition, that paired open BSS is the weak side an attacker targets. SAE-PK needs both AP and client firmware that implement it, still thin outside modern phones and APs. Treat both as "turn on where the client mix supports it, keep a fallback for the rest" — the same discipline as PMF and FT, not a flip-the-switch-everywhere.</p>
+  </div>
+
+  <!-- 08 -->
+  <p class="section-num">08</p>
+  <h2 class="section-title">Inside 802.11r — The FT Key Hierarchy</h2>
+  <p class="section-thesis"><em>§06 said FT "pre-distributes the keys." This is what that actually means: a two-level key hierarchy and two named key-holders, because understanding it is how you debug an FT roam that silently fails to one specific AP.</em></p>
+
+  <p>A normal Enterprise association derives one master key (the MSK/PMK) from the full 802.1X exchange, per AP. FT splits that into a hierarchy so the expensive part happens once. The MSK yields a <strong>PMK-R0</strong>, held by the <strong>R0KH</strong> (the R0 Key Holder — typically the WLAN controller, identified by an <code>R0KH-ID</code>). From the PMK-R0 the system derives a per-AP <strong>PMK-R1</strong>, pushed to each AP's <strong>R1KH</strong> (R1 Key Holder, an <code>R1KH-ID</code>). When the client roams, the target AP already holds a PMK-R1 for it, so the handoff is a four-message FT exchange that derives the session PTK — no trip back to RADIUS.</p>
+
+  <p>That's also why FT has the two flavours from §06. In <strong>over-the-air</strong> FT the client sends FT authentication frames straight to the target AP. In <strong>over-the-DS</strong> FT the client sends them to the target <em>through</em> the current AP across the wired distribution system — useful when the client can't yet hear the target well. Both end at the same short exchange; the difference is only how the pre-authentication frames travel.</p>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Debugging a One-AP FT Failure</span>
+    <p>When FT works everywhere except roaming to <em>one</em> AP, the key hierarchy is the map. That AP's R1KH either never received the PMK-R1 (a controller/mobility-group boundary — PMK-R1s don't cross mobility domains, which are scoped by the <code>Mobility Domain ID</code> every FT SSID advertises) or its R0KH-ID/R1KH-ID config doesn't match its peers. The symptom — fast roams between most APs but a full re-auth (or a drop) to that one — is a key-holder gap, not an RF problem. Check the mobility-domain membership and the key-holder IDs before you touch antennas.</p>
+  </div>
+
+  <!-- 09 -->
+  <p class="section-num">09</p>
+  <h2 class="section-title">Wi-Fi 6E / 7 — MLO, Beacon Protection &amp; the 6 GHz Forcing Function</h2>
+  <p class="section-thesis"><em>The newest hardware changes both axes of this post at once: 6 GHz makes modern security non-optional, Wi-Fi 7's Multi-Link Operation rewrites what a "roam" even is, and Beacon Protection closes a frame WPA3's PMF left out.</em></p>
+
+  <p>The <strong>6 GHz band</strong> (Wi-Fi 6E and 7) is the clean break this whole post argues for, enforced by the spec: on 6 GHz there is <em>no</em> WPA2 and no plain open — only WPA3, OWE, or Enterprise, all with PMF required. A 6 GHz SSID can't be misconfigured down to the crackable path because the band won't allow it. The simplest way to retire WPA2 is to put the modern fleet on 6 GHz and let the radio be the forcing function.</p>
+
+  <p><strong>Multi-Link Operation (MLO)</strong> in Wi-Fi 7 lets a client associate over several links (say 5 GHz + 6 GHz) at once under one logical association (an MLD — Multi-Link Device). Security moves up a level: there's a single PMK/security association for the MLD shared across its links, not one per band. For roaming, MLO blurs the handoff — a client can shift traffic between links without the classic "leave one AP, join another" event at all — which is the long-term successor to squeezing FT roam times down. <strong>Beacon Protection</strong> is the quieter addition: PMF (§03) protected unicast/robust management frames but left <em>beacons</em> unauthenticated, so a forged beacon could still feed a client bogus channel-switch or power-constraint info. Beacon Protection adds a MIC to beacons so the client rejects forged ones — the last management-frame gap WPA3's first cut didn't cover.</p>
+
+  <!-- 10 -->
+  <p class="section-num">10</p>
   <h2 class="section-title">What to Actually Enable</h2>
   <p class="section-thesis"><em>Two axes, a handful of settings. Here's the realistic default for a modern SMB — a hotel, clinic or office — and the compatibility trade behind each.</em></p>
 
@@ -305,6 +342,9 @@
       <tr><td>802.11k + v</td><td>On by default — low-risk, widely compatible, better client roaming decisions.</td></tr>
       <tr><td>802.11r (FT)</td><td>On for voice/roaming SSIDs after testing the client mix; cautious elsewhere.</td></tr>
       <tr><td>6 GHz (Wi-Fi 6E/7)</td><td>Mandates WPA3 + PMF — no WPA2 allowed on 6 GHz at all. A clean forcing function.</td></tr>
+      <tr><td>Enhanced Open (OWE)</td><td>On the guest/open SSID — encrypts it per-client for free. Needs PMF; avoid leaving the transition-mode open BSS as the permanent state.</td></tr>
+      <tr><td>SAE-PK</td><td>Where a Personal password is public (café card, lobby sign) — stops the same-password evil twin. Where the client mix supports it.</td></tr>
+      <tr><td>Beacon Protection</td><td>On with WPA3 where supported — closes the forged-beacon gap PMF left. Low-risk; on by default on newer gear.</td></tr>
     </tbody>
   </table>
 
@@ -325,6 +365,9 @@
       <li><strong>Enterprise's weak link is server-cert validation.</strong> Without it, a fake RADIUS harvests credentials. Pin the CA and server name client-side.</li>
       <li><strong>The client owns the roam; k/v help it decide, r makes the handoff fast.</strong> 802.11r drops roam time from ~400 ms to under 50 ms — but it's the feature most likely to break half-compatible clients, so scope it and test.</li>
       <li><strong>No standard fixes bad RF.</strong> Overlapping cells, sane power, and a consistent config across APs are what make roaming seamless; k/v/r only polish a sound design.</li>
+      <li><strong>WPA3-Personal still has two gaps:</strong> open networks (close with OWE/Enhanced Open) and the public-password evil twin (close with SAE-PK). Both opt-in, both client-support-dependent.</li>
+      <li><strong>FT is a two-level key hierarchy.</strong> PMK-R0 at the R0KH, per-AP PMK-R1 at each R1KH, scoped to a mobility domain — a one-AP FT failure is a key-holder/mobility-domain gap, not RF.</li>
+      <li><strong>6 GHz is the clean break, Wi-Fi 7 is the next shape.</strong> 6 GHz bans WPA2 outright; MLO turns the roam into a multi-link shift and Beacon Protection closes the last forged-frame gap.</li>
     </ol>
   </div>
 
