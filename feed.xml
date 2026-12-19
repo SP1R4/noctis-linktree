@@ -7,6 +7,25 @@
     <language>en</language>
     <atom:link href="https://s-markakis.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>The Broken Campus — Troubleshooting by Method</title>
+      <link>https://s-markakis.github.io/blog.html#broken-campus-index</link>
+      <guid>https://s-markakis.github.io/blog.html#broken-campus-index</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A Cisco troubleshooting series. Each post takes one real-world fault and works it by method: symptom, the show-command ladder that eliminates causes in order, the root cause named precisely, the fix, and the detection that catches it before the next ticket.</description>
+      <category>cisco</category>
+      <category>troubleshooting</category>
+    </item>
+    <item>
+      <title>Broken Campus: Works One Direction Only</title>
+      <link>https://s-markakis.github.io/blog.html#broken-campus-asymmetric</link>
+      <guid>https://s-markakis.github.io/blog.html#broken-campus-asymmetric</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <description>HQ can ping the branch server but every TCP session hangs. The method — forward vs reverse traceroute — exposes asymmetric routing across a stateful firewall: a stale static route shadowing OSPF. Root cause, fix, and the detection that catches it early.</description>
+      <category>cisco</category>
+      <category>troubleshooting</category>
+      <category>routing</category>
+    </item>
+    <item>
       <title>Cisco IOS: DHCP Snooping, DAI &amp; IP Source Guard</title>
       <link>https://s-markakis.github.io/blog.html#cisco-dhcp-security</link>
       <guid>https://s-markakis.github.io/blog.html#cisco-dhcp-security</guid>
@@ -797,6 +816,7 @@
       <description>A troubleshooting scenario: the part-24 campus with eight planted faults — wrong VLANs, err-disabled ports, a pruned trunk, split-brain HSRP, a missing DHCP relay, a stale NAT ACL. Diagnose each from the symptom, layer by layer.</description>
       <category>cisco</category>
       <category>labs</category>
+      <category>troubleshooting</category>
     </item>
     <item>
       <title>Cisco Lab: HQ + Branches — GRE over IPsec WAN</title>

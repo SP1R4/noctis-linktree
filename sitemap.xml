@@ -121,6 +121,16 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://s-markakis.github.io/writeups/broken-campus-index.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://s-markakis.github.io/writeups/broken-campus-asymmetric.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://s-markakis.github.io/writeups/cisco-dhcp-security.html</loc>
     <lastmod>2026-12-16</lastmod>
     <priority>0.6</priority>
@@ -1063,6 +1073,16 @@
   <url>
     <loc>https://s-markakis.github.io/writeups/attacking-mikrotik-el.html</loc>
     <lastmod>2026-07-30</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://s-markakis.github.io/writeups/broken-campus-index-el.html</loc>
+    <lastmod>2026-12-19</lastmod>
     <priority>0.5</priority>
   </url>
   <url>

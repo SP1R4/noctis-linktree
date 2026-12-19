@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>The Broken Campus — Troubleshooting με Μέθοδο — S. Markakis</title>
+<meta name="description" content="Μια σειρά troubleshooting για Cisco. Κάθε post παίρνει ένα πραγματικό fault και το δουλεύει με μέθοδο: σύμπτωμα, η σκάλα από show-commands που αποκλείει αιτίες με σειρά, το root cause ονομασμένο με ακρίβεια, η διόρθωση, και το detection που το πιάνει πριν το επόμενο ticket.">
+<meta property="og:title" content="The Broken Campus — Troubleshooting με Μέθοδο — S. Markakis">
+<meta property="og:description" content="Μια σειρά troubleshooting για Cisco. Κάθε post παίρνει ένα πραγματικό fault και το δουλεύει με μέθοδο: σύμπτωμα, η σκάλα από show-commands, το root cause ονομασμένο με ακρίβεια, η διόρθωση, και το detection που το πιάνει πριν το επόμενο ticket.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/broken-campus-index-el.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-index.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-index.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/broken-campus-index-el.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/broken-campus-index.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/broken-campus-index-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/broken-campus-index.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .chapter{margin-top:2.6rem;}
+  .chapter-num{font-family:var(--font-disp);font-weight:700;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.15rem;}
+  .chapter-title{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:.2rem;}
+  .chapter-desc{font-style:italic;color:var(--body);font-size:.9rem;margin-bottom:1rem;border-bottom:1px solid var(--rule);padding-bottom:.7rem;}
+  .ci-row{display:flex;align-items:baseline;gap:1rem;padding:.8rem .3rem;border-bottom:1px solid var(--rule);text-decoration:none;transition:background .12s,padding .15s;}
+  .ci-row:hover{background:var(--card);padding-left:.6rem;text-decoration:none;}
+  .ci-num{font-family:var(--font-disp);font-weight:800;font-size:.82rem;color:var(--accent);min-width:2.1ch;text-align:right;}
+  .ci-main{flex:1;min-width:0;}
+  .ci-title{display:block;font-family:var(--font-disp);font-weight:600;font-size:1.04rem;color:var(--head);line-height:1.25;}
+  .ci-desc{display:block;color:var(--body);font-size:.85rem;margin-top:.15rem;line-height:1.45;}
+  .ci-arrow{color:var(--accent);font-size:1rem;align-self:center;}
+  .ci-soon{opacity:.6;}
+  .ci-soon .ci-num,.ci-soon .ci-arrow{color:var(--body);}
+  .ci-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--body);border-radius:3px;padding:.1em .5em;margin-left:.5rem;vertical-align:middle;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "The Broken Campus — Troubleshooting με Μέθοδο",
+  "description": "Μια σειρά troubleshooting για Cisco. Κάθε post παίρνει ένα πραγματικό fault και το δουλεύει με μέθοδο: σύμπτωμα, η σκάλα από show-commands, το root cause ονομασμένο με ακρίβεια, η διόρθωση, και το detection που το πιάνει πριν το επόμενο ticket.",
+  "datePublished": "2026-12-19",
+  "dateModified": "2026-12-19",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/broken-campus-index-el.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/broken-campus-index.png",
+  "keywords": [
+    "cisco",
+    "troubleshooting"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#broken-campus-index"
+  },
+  "timeRequired": "PT3M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Πίσω στο blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><a href="broken-campus-index.html" style="font-weight:600;">English</a> &nbsp;·&nbsp; <strong style="color:var(--mid);">Ελληνικά</strong></p>
+  <p class="post-meta"><span>The Broken Campus &nbsp;·&nbsp; Troubleshooting με μέθοδο &nbsp;·&nbsp; Cisco IOS</span></p>
+  <h1 class="post-title">The Broken Campus</h1>
+  <p class="post-subtitle">Κάθε άλλη σειρά Cisco σε αυτό το site σου μαθαίνει πώς να <em>ρυθμίζεις</em> κάτι. Αυτή σου μαθαίνει πώς να το <em>διορθώνεις</em> όταν σπάει — με μέθοδο, όχι με μαντεψιές. Κάθε post παίρνει ένα fault όπως όντως φτάνει (ασαφές ticket, όλα "πράσινα") και το δουλεύει άκρη-άκρη: αναπαραγωγή συμπτώματος, αποκλεισμός αιτιών με σειρά, ονομασία του πραγματικού root cause, διόρθωση, και σύνδεση του detection που θα το είχε πιάσει πρώτο.</p>
+  <div class="tags">
+    <span class="tag">Cisco IOS</span>
+    <span class="tag">Troubleshooting</span>
+    <span class="tag">Μέθοδος</span>
+    <span class="tag">Diagnostics</span>
+  </div>
+  <hr class="title-rule">
+
+  <div class="thesis-card">
+    <p>Τα περισσότερα "μυστήρια" faults δεν είναι μυστήρια — είναι <strong>χωρίς instrumentation</strong>, και ζουν στη <em>σχέση</em> ανάμεσα σε δύο πράγματα που το καθένα μόνο του μοιάζει υγιές. Μια συσκευή ρωτημένη για τον εαυτό της αναφέρει πράσινο· το fault είναι στο κενό ανάμεσα σε μια διαδρομή εμπρός και μια διαδρομή επιστροφής, ανάμεσα σε ένα route που υπάρχει και ένα route που είναι σωστό, ανάμεσα σε μια θύρα που είναι up και μια θύρα που κάνει forwarding. Η δεξιότητα δεν είναι να αποστηθίσεις κι άλλες εντολές — είναι μια μέθοδος που βρίσκει το κενό.</p>
+    <p>Κάθε post ακολουθεί την ίδια ραχοκοκαλιά: <strong>το σύμπτωμα</strong> (αναπαραγμένο με ακρίβεια, γιατί το "είναι κάτω" είναι συμπέρασμα, όχι παρατήρηση) → <strong>το στένεμα</strong> (η σειριακή, read-only σκάλα από <code>show</code> που αποκλείει αιτίες φθηνά) → <strong>το root cause</strong> (ονομασμένο στον μηχανισμό, όχι στο σύμπτωμα) → <strong>η διόρθωση</strong> (αιτία, όχι σύμπτωμα) → <strong>το detection</strong> (αυτό που κάνει την επόμενη εμφάνιση alert). Είναι ο εκτενής σύντροφος του lab <a href="cisco-lab-troubleshooting-el.html">The Broken Campus — Eight Faults</a>, και προϋποθέτει τα configs από τη σειρά <a href="cisco-index-el.html">IOS Fundamentals</a>. Στην κατηγορία <a href="../blog.html?tag=troubleshooting"><strong>troubleshooting</strong></a>.</p>
+  </div>
+
+  <div class="chapter">
+    <p class="chapter-num">Διαθέσιμο τώρα</p>
+    <h2 class="chapter-title">Όταν το "πράσινο" ακόμα δεν δουλεύει</h2>
+    <p class="chapter-desc">Τα faults όπου κάθε συσκευή αναφέρει υγεία και η σύνδεση ακόμα αποτυγχάνει — γιατί καμία μόνη συσκευή δεν κατέχει το πρόβλημα.</p>
+    <a class="ci-row" href="broken-campus-asymmetric-el.html"><span class="ci-num">01</span><span class="ci-main"><span class="ci-title">Δουλεύει Μόνο Προς τη Μία Κατεύθυνση</span><span class="ci-desc">Το HQ κάνει ping τον branch server μια χαρά, αλλά κάθε TCP session συνδέεται και μετά κολλάει. Το forward vs reverse traceroute αποκαλύπτει asymmetric routing μέσα από stateful firewall — ένα μπαγιάτικο static route (AD 1) που σκιάζει το OSPF (AD 110). Η μέθοδος που βρίσκει κάθε σπασμένη διαδρομή.</span></span><span class="ci-arrow">→</span></a>
+  </div>
+
+  <div class="chapter">
+    <p class="chapter-num">Έρχονται</p>
+    <h2 class="chapter-title">Η υπόλοιπη λίστα</h2>
+    <p class="chapter-desc">Το καθένα ξεχωριστό σύμπτωμα και ξεχωριστή διαδρομή διάγνωσης — η μέθοδος μένει ίδια, το fault αλλάζει.</p>
+    <div class="ci-row ci-soon"><span class="ci-num">02</span><span class="ci-main"><span class="ci-title">Γρήγορο στο Ping, Αργό στο Φορτίο <span class="ci-badge">σύντομα</span></span><span class="ci-desc">Το duplex mismatch — late collisions και FCS errors που πονάνε μόνο όταν το link έχει κίνηση, και οι μετρητές interface που το ονομάζουν.</span></span><span class="ci-arrow">→</span></div>
+    <div class="ci-row ci-soon"><span class="ci-num">03</span><span class="ci-main"><span class="ci-title">Τυχαία Απώλεια Gateway σε Κάποιους Hosts <span class="ci-badge">σύντομα</span></span><span class="ci-desc">Ένα διπλό IP, ένας rogue DHCP server, ή ένα flapping HSRP — και τα reads ARP/binding που τα ξεχωρίζουν.</span></span><span class="ci-arrow">→</span></div>
+    <div class="ci-row ci-soon"><span class="ci-num">04</span><span class="ci-main"><span class="ci-title">Το VLAN που Τινάζεται Κάθε Λίγα Λεπτά <span class="ci-badge">σύντομα</span></span><span class="ci-desc">Μια καταιγίδα topology-change του STP από μια non-portfast access θύρα, που σκουπίζει τον πίνακα MAC σε κύκλο.</span></span><span class="ci-arrow">→</span></div>
+    <div class="ci-row ci-soon"><span class="ci-num">05</span><span class="ci-main"><span class="ci-title">SSH Εντάξει, Μεγάλες Μεταφορές Κολλάνε <span class="ci-badge">σύντομα</span></span><span class="ci-desc">Το MTU black hole — μειωμένο MTU ενός tunnel συν DF bit, με το ICMP του PMTUD να ρίχνεται από ένα ACL.</span></span><span class="ci-arrow">→</span></div>
+  </div>
+
+  <div class="cta-card">
+    <h3>Ένα fault που έκαψε μια μέρα χωρίς αποτέλεσμα;</h3>
+    <p>Διαγιγνώσκω αυτά που δεν υποχωρούν σε ένα reboot — τη σπασμένη διαδρομή, το σκιασμένο route, τον πίνακα state που δεν ολοκληρώνεται ποτέ — με μέθοδο, και σου αφήνω το detection που πιάνει το επόμενο πριν τηλεφωνήσει χρήστης.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Κλείσε μια Γνωριμία →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← Όλα τα writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

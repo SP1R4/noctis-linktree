@@ -1,5 +1,36 @@
 [
   {
+    "slug": "broken-campus-index",
+    "title": "The Broken Campus — Troubleshooting by Method",
+    "description": "A Cisco troubleshooting series. Each post takes one real-world fault and works it by method: symptom, the show-command ladder that eliminates causes in order, the root cause named precisely, the fix, and the detection that catches it before the next ticket.",
+    "date": "2026-12-19",
+    "tags": [
+      "cisco",
+      "troubleshooting"
+    ],
+    "html": "writeups/broken-campus-index.html",
+    "title_el": "The Broken Campus — Troubleshooting με Μέθοδο",
+    "description_el": "Μια σειρά troubleshooting για Cisco. Κάθε post παίρνει ένα πραγματικό fault και το δουλεύει με μέθοδο: σύμπτωμα, η σκάλα από show-commands, το root cause ονομασμένο με ακρίβεια, η διόρθωση, και το detection που το πιάνει πριν το επόμενο ticket.",
+    "html_el": "writeups/broken-campus-index-el.html",
+    "reading_time": 3
+  },
+  {
+    "slug": "broken-campus-asymmetric",
+    "title": "Broken Campus: Works One Direction Only",
+    "description": "HQ can ping the branch server but every TCP session hangs. The method — forward vs reverse traceroute — exposes asymmetric routing across a stateful firewall: a stale static route shadowing OSPF. Root cause, fix, and the detection that catches it early.",
+    "date": "2026-12-19",
+    "tags": [
+      "cisco",
+      "troubleshooting",
+      "routing"
+    ],
+    "html": "writeups/broken-campus-asymmetric.html",
+    "title_el": "Broken Campus: Δουλεύει Μόνο Προς τη Μία Κατεύθυνση",
+    "description_el": "Το HQ κάνει ping τον branch server αλλά κάθε TCP session κολλάει. Η μέθοδος — forward vs reverse traceroute — αποκαλύπτει asymmetric routing μέσα από stateful firewall: ένα μπαγιάτικο static route που σκιάζει το OSPF. Root cause, διόρθωση, και το detection που το πιάνει νωρίς.",
+    "html_el": "writeups/broken-campus-asymmetric-el.html",
+    "reading_time": 14
+  },
+  {
     "slug": "cisco-dhcp-security",
     "title": "Cisco IOS: DHCP Snooping, DAI & IP Source Guard",
     "description": "The Layer-2 binding table and the three features that live on it — DHCP snooping builds it, Dynamic ARP Inspection and IP Source Guard enforce it — plus the whole IPv6 parallel (RA Guard, DHCPv6 Guard, IPv6 Source Guard) that a dual-stack network leaves wide open.",
@@ -2705,7 +2736,8 @@
     "date": "2026-08-27",
     "tags": [
       "cisco",
-      "labs"
+      "labs",
+      "troubleshooting"
     ],
     "html": "writeups/cisco-lab-troubleshooting.html",
     "series": "cisco-ios",

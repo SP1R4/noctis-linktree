@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Broken Campus: Works One Direction Only — S. Markakis</title>
+<meta name="description" content="A diagnostic walk-through: HQ can ping the branch server but every TCP session hangs. The method — forward vs reverse traceroute — exposes asymmetric routing across a stateful firewall, the classic 'ping works, browsing doesn't' fault. Root cause, fix, and the detection that catches it early.">
+<meta property="og:title" content="Broken Campus: Works One Direction Only — S. Markakis">
+<meta property="og:description" content="A diagnostic walk-through: HQ can ping the branch server but every TCP session hangs. The method — forward vs reverse traceroute — exposes asymmetric routing across a stateful firewall, the classic 'ping works, browsing doesn't' fault. Root cause, fix, and the detection that catches it early.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Broken Campus: Works One Direction Only",
+  "description": "A diagnostic walk-through: HQ can ping the branch server but every TCP session hangs. The method — forward vs reverse traceroute — exposes asymmetric routing across a stateful firewall, the classic 'ping works, browsing doesn't' fault. Root cause, fix, and the detection that catches it early.",
+  "datePublished": "2026-12-19",
+  "dateModified": "2026-12-19",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/broken-campus-asymmetric.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png",
+  "keywords": [
+    "cisco",
+    "troubleshooting",
+    "routing"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#broken-campus-asymmetric"
+  },
+  "timeRequired": "PT11M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Back to blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><strong style="color:var(--mid);">English</strong> &nbsp;·&nbsp; <a href="broken-campus-asymmetric-el.html" style="font-weight:600;">Ελληνικά</a></p>
+
+  <p class="post-meta"><span>Cisco / Troubleshooting</span> &nbsp;·&nbsp; Broken Campus &nbsp;·&nbsp; December 2026</p>
+  <h1 class="post-title">Broken Campus<br>Works One Direction Only</h1>
+  <p class="post-subtitle">The ticket says "the branch server is down." But it pings fine. It's HTTPS and SSH that hang — connect, then freeze. This is the fault that sends people chasing the server, the firewall rules, the application, everything except the one thing that's actually wrong: the packets are going out one door and coming back through another. This is the first <strong>Broken Campus</strong> post — a fault taken apart the way a real one gets taken apart, by method, not by guessing.</p>
+  <div class="tags">
+    <span class="tag">Cisco IOS</span>
+    <span class="tag">Troubleshooting</span>
+    <span class="tag">Routing</span>
+    <span class="tag">Firewall</span>
+    <span class="tag">Asymmetric</span>
+    <span class="tag">Method</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: asymmetric path — SYN through the firewall, SYN-ACK bypasses it and is dropped (theme-aware, animated) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 300" role="img" aria-label="Animated asymmetric routing: the SYN travels HQ to branch through the firewall which builds a session; the SYN-ACK returns via a second router that bypasses the firewall, so the firewall never sees it and drops the out-of-state reply — the TCP handshake never completes.">
+      <style>
+        .bc1box{fill:var(--card);stroke-width:1.5;}
+        .bc1ttl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:12px;letter-spacing:.04em;text-anchor:middle;}
+        .bc1lbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:12px;text-anchor:middle;}
+        .bc1sub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:8.5px;text-anchor:middle;}
+        .bc1cap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .bc1fwd{stroke:var(--defender);stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:4 3;}
+        .bc1rev{stroke:var(--accent);stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:4 3;}
+        .bc1syn{fill:var(--defender);}
+        .bc1ack{fill:var(--accent);}
+        @keyframes bc1synmove{0%{offset-distance:0%;opacity:0;}4%{opacity:1;}44%{offset-distance:100%;opacity:1;}50%{offset-distance:100%;opacity:0;}100%{opacity:0;}}
+        @keyframes bc1ackmove{0%,50%{offset-distance:0%;opacity:0;}54%{opacity:1;}82%{offset-distance:62%;opacity:1;}90%{offset-distance:62%;opacity:0;}100%{opacity:0;}}
+        @keyframes bc1synCap{0%,46%{opacity:1;}52%,100%{opacity:0;}}
+        @keyframes bc1ackCap{0%,52%{opacity:0;}58%,96%{opacity:1;}100%{opacity:0;}}
+        @keyframes bc1drop{0%,80%{opacity:0;}86%,96%{opacity:1;}100%{opacity:0;}}
+        .bc1-syn{offset-path:path('M 92 96 L 300 60 L 470 60 L 628 96');offset-rotate:0deg;animation:bc1synmove 7s ease-in-out infinite;}
+        .bc1-ack{offset-path:path('M 628 150 L 470 240 L 300 240 L 92 150');offset-rotate:0deg;animation:bc1ackmove 7s ease-in-out infinite;}
+        .bc1-c-syn{animation:bc1synCap 7s ease-in-out infinite;}
+        .bc1-c-ack{animation:bc1ackCap 7s ease-in-out infinite;}
+        .bc1-x{animation:bc1drop 7s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .bc1-syn{animation:none;offset-distance:100%;opacity:1;}
+          .bc1-ack{animation:none;offset-distance:62%;opacity:1;}
+          .bc1-c-syn{animation:none;opacity:1;}
+          .bc1-c-ack{animation:none;opacity:1;}
+          .bc1-x{animation:none;opacity:1;}
+          .bc1fwd,.bc1rev{opacity:.7;}
+        }
+      </style>
+      <!-- endpoints -->
+      <rect class="bc1box" x="22" y="112" width="120" height="48" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1lbl" x="82" y="132">HQ client</text>
+      <text class="bc1sub" x="82" y="148">10.1.0.20</text>
+      <rect class="bc1box" x="588" y="112" width="120" height="48" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1lbl" x="648" y="132">branch srv</text>
+      <text class="bc1sub" x="648" y="148">10.9.0.10</text>
+      <!-- top path: R1 + firewall -->
+      <rect class="bc1box" x="300" y="38" width="170" height="44" rx="6" style="stroke:var(--defender);"/>
+      <text class="bc1ttl" x="385" y="57" style="fill:var(--defender);">R1 · STATEFUL FW</text>
+      <text class="bc1sub" x="385" y="72">sees SYN → builds session</text>
+      <!-- bottom path: R2 only -->
+      <rect class="bc1box" x="300" y="218" width="170" height="44" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1ttl" x="385" y="237">R2 · plain route</text>
+      <text class="bc1sub" x="385" y="252">no firewall on this path</text>
+      <!-- path hints -->
+      <path class="bc1fwd" d="M 92 96 L 300 60 L 470 60 L 628 96"/>
+      <path class="bc1rev" d="M 628 150 L 470 240 L 300 240 L 92 150"/>
+      <text class="bc1cap bc1-c-syn" x="360" y="20" style="fill:var(--defender);font-weight:700;">SYN out via R1 → firewall records the flow → reaches server</text>
+      <text class="bc1cap bc1-c-ack" x="360" y="20" style="fill:var(--accent);font-weight:700;">SYN-ACK back via R2 → firewall never saw it → dropped out-of-state</text>
+      <!-- drop marker near the firewall on the return -->
+      <text class="bc1-x" x="300" y="246" style="fill:var(--accent);font-weight:800;font-size:20px;text-anchor:middle;font-family:var(--font-body),sans-serif;">✕</text>
+      <!-- packets -->
+      <g class="bc1-syn"><circle class="bc1syn" r="7"/><text x="0" y="3" style="fill:#fff;font-family:var(--font-mono),monospace;font-size:7px;text-anchor:middle;font-weight:700;">S</text></g>
+      <g class="bc1-ack"><circle class="bc1ack" r="7"/><text x="0" y="3" style="fill:#fff;font-family:var(--font-mono),monospace;font-size:7px;text-anchor:middle;font-weight:700;">SA</text></g>
+      <text class="bc1cap" x="360" y="290">same two hosts, two different paths — and a stateful box on only one of them</text>
+    </svg>
+  </div>
+
+  <!-- Thesis / series intro -->
+  <div class="thesis-card">
+    <p><strong>Broken Campus</strong> is a troubleshooting series. Every post takes one fault — the kind that actually arrives as a vague ticket — and works it the way you work a real one: symptom first, then a method that eliminates causes in order, then the root cause named precisely, the fix, and the detection that would have caught it before the ticket. No feature tours; the subject is the <em>reasoning</em>. It's the long-form companion to <a href="cisco-lab-troubleshooting.html">The Broken Campus — Eight Faults</a>, where the same campus gets eight problems at once.</p>
+    <p>This one is the fault that humbles people, because the usual instinct — "the server is down" — is actively wrong. The server is up, reachable, and answering. The network is forwarding. Every device is "green." And TCP still doesn't work, in a way that looks like an application bug until you measure the one thing nobody measures: whether the packet comes <em>back</em> the way it went <em>out</em>.</p>
+    <div class="prereqs-label">Assumed</div>
+    <ul class="prereqs-list">
+      <li>You can read a routing table and run <code>traceroute</code> — <a href="cisco-routing-ospf.html">Static Routing &amp; OSPF</a></li>
+      <li>You know what a stateful firewall tracks — <a href="cisco-zbf.html">Zone-Based Firewall</a></li>
+      <li>Helpful: how forwarding decisions are made per-packet — the forwarding path, covered along the way here</li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">The Symptom</h2>
+  <p class="section-thesis"><em>Read the ticket literally, then reproduce it precisely. "The server is down" is a conclusion; what you need is the exact behaviour — which protocol, which direction, and what "fail" actually looks like.</em></p>
+
+  <p>The ticket: <em>"Nobody at HQ can reach the new branch file server (10.9.0.10). It's down."</em> The first move is never to believe the diagnosis in the ticket — it's to reproduce the symptom and make it specific. From an HQ workstation:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">HQ workstation — reproduce, and notice what works</span>
+    <pre class="term"><span class="pc">C:\&gt;</span> <span class="out">ping 10.9.0.10</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=9ms TTL=253</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=8ms TTL=253</span>      <span class="cmt"># ICMP is fine. Four for four.</span>
+
+<span class="pc">C:\&gt;</span> <span class="out">curl -v https://10.9.0.10</span>
+<span class="out">* Trying 10.9.0.10:443...</span>
+<span class="out">* Connected to 10.9.0.10 (10.9.0.10) port 443</span>       <span class="cmt"># TCP says connected...</span>
+<span class="out">* TLS handshake, Client hello (1):</span>
+<span class="cmt"># ...then nothing. It hangs here until it times out.</span></pre>
+  </div>
+
+  <p>That gap between the two commands is the entire case, and it's already told us more than the ticket did. <strong>ICMP succeeds. TCP connects and then stalls.</strong> The server is not down — it answered ICMP and it accepted a TCP connection. Something lets the first packets through and then strangles the conversation. Write down the facts before forming a theory: ping works both ways (the replies prove the return path exists for ICMP); TCP reaches <code>Connected</code> (so the SYN got there) but never finishes the handshake or the TLS exchange (so something after the SYN is lost). Hold those two facts — they will kill most of the hypotheses in the next section without a single config change.</p>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">The Map — What Should Happen</h2>
+  <p class="section-thesis"><em>Before you probe, draw the path. You can't tell that a packet went the wrong way unless you know the right way. Two minutes with the topology saves twenty with a debug.</em></p>
+
+  <p>The branch is dual-homed to HQ — two links, for redundancy, which is good design and also exactly the condition this fault needs. HQ reaches the branch over a WAN with two routers, <strong>R1</strong> and <strong>R2</strong>. R1 is the primary path and it runs the <a href="cisco-zbf.html">zone-based firewall</a> that inspects traffic between the HQ zone and the branch zone. R2 is the backup, a plain router with no inspection. The intent: all inter-site traffic rides R1 so the firewall sees every flow, both halves of it, and R2 only carries traffic if R1 dies.</p>
+
+  <p>A stateful firewall only works if it sees <em>both directions</em> of a connection. It watches the SYN go out, creates a session table entry (source, destination, ports, state), and then permits the returning SYN-ACK <em>because it matches that entry</em>. A reply with no matching session is, correctly, dropped — that's the whole point of "stateful." So the design has one unspoken requirement: the forward path and the return path must be the <em>same</em> path, R1. The moment they diverge, the firewall is inspecting half a conversation. The hero diagram above is that divergence: the SYN goes out through R1 and builds a session; the SYN-ACK comes back through R2, which the firewall never sees, so when the client's side expects the completed handshake it never arrives.</p>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">Narrowing It <span class="safe-badge">Read-only</span></h2>
+  <p class="section-thesis"><em>Spend hypotheses in order of cheapness, and let the two facts from §01 do the eliminating. Every good troubleshooting session is mostly the disciplined ruling-out of what it is not.</em></p>
+
+  <p>The instinct is to start changing things. Resist it. Lay out the candidates and strike each one against what you already know:</p>
+
+  <table class="cheat">
+    <thead><tr><th>Hypothesis</th><th>Killed by</th></tr></thead>
+    <tbody>
+      <tr><td>Server down</td><td>It answers ICMP and accepts the TCP connection. Not down.</td></tr>
+      <tr><td>DNS</td><td>We used literal IPs. Never involved.</td></tr>
+      <tr><td>An ACL blocking 443</td><td>A plain ACL drop would refuse the SYN — no <code>Connected</code>. We got <code>Connected</code>, so the SYN arrived and the server replied. A stateless ACL also wouldn't let ICMP through and block only the TLS bytes of an established flow.</td></tr>
+      <tr><td>MTU / MSS black hole</td><td>Possible shape (small packets fine, big ones stall) — worth one check, below. But here even the tiny TLS Client Hello stalls, which is too early for an MTU wall.</td></tr>
+      <tr><td>Application / TLS</td><td>Can't be ruled out yet from HQ alone — so go prove it from the server's side.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Two cheap reads settle it. First, rule MTU out properly with a do-not-fragment ping at size; it succeeds, so there's no 1500-byte wall in the path:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">HQ — MTU is not the villain</span>
+    <pre class="term"><span class="pc">C:\&gt;</span> <span class="out">ping -f -l 1472 10.9.0.10</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=9ms TTL=253</span>   <span class="cmt"># 1500-byte frames pass end to end</span></pre>
+  </div>
+
+  <p>Second — and this is the one that turns the lights on — go to the <em>server</em> and watch what it sees when HQ connects. If the server is receiving the SYN and sending a SYN-ACK, then the server and the application are innocent and the loss is on the <em>return</em> path:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch server (10.9.0.10) — it's doing everything right</span>
+    <pre class="term"><span class="pc">srv#</span> <span class="out">tcpdump -ni eth0 host 10.1.0.20 and port 443</span>
+<span class="out">10:14:02.113  10.1.0.20.51通 &gt; 10.9.0.10.443: Flags [S], seq 441002</span>
+<span class="out">10:14:02.113  10.9.0.10.443 &gt; 10.1.0.20.51通: Flags [S.], seq 90b1, ack 441003</span>
+<span class="out">10:14:03.114  10.9.0.10.443 &gt; 10.1.0.20.51通: Flags [S.], seq 90b1, ack 441003</span>
+<span class="out">10:14:05.120  10.9.0.10.443 &gt; 10.1.0.20.51通: Flags [S.], seq 90b1, ack 441003</span>
+<span class="cmt"># The server GETS the SYN and ANSWERS with SYN-ACK — three times, retransmitting,
+# because it never hears the client's ACK. The server is blameless. The SYN-ACK
+# is leaving the server and never completing the loop. The return path is the crime scene.</span></pre>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">The Tell — Forward vs Reverse Traceroute</h2>
+  <p class="section-thesis"><em>The single measurement that exposes asymmetry: trace the path in both directions and compare. If they differ, you have found the shape of the problem even before you know the cause.</em></p>
+
+  <p>Everything now points at the return path, so measure it directly. Trace from HQ to the branch, then from the branch back to HQ, and put the two side by side. This is the heart of the method — and the move almost nobody makes, because traceroute feels like a forward-only tool:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Forward: HQ edge → branch server (via R1, the firewall path)</span>
+    <pre class="term"><span class="pc">HQ-EDGE#</span> <span class="out">traceroute 10.9.0.10</span>
+<span class="out">  1   10.0.12.1    4 msec   <span class="cmt"># R1</span></span>
+<span class="out">  2   10.0.19.2    8 msec   <span class="cmt"># R1 → branch core</span></span>
+<span class="out">  3   10.9.0.10    9 msec</span></pre>
+  </div>
+  <div class="term-wrap">
+    <span class="term-label">Reverse: branch server → HQ (via R2 — a different router entirely)</span>
+    <pre class="term"><span class="pc">BR-CORE#</span> <span class="out">traceroute 10.1.0.20 source 10.9.0.10</span>
+<span class="out">  1   10.9.0.1     3 msec</span>
+<span class="out">  2   <span class="pc">10.0.27.2</span>    7 msec   <span class="cmt"># R2 — NOT R1. The paths diverge here.</span></span>
+<span class="out">  3   10.1.0.1     8 msec</span>
+<span class="out">  4   10.1.0.20    9 msec</span></pre>
+  </div>
+
+  <p>There it is. Out through R1; back through R2. The forward and reverse paths are not the same, and the firewall lives on R1 only. The SYN builds a session on R1's firewall; the SYN-ACK comes home through R2, which never consults that session table, and — depending on where inspection sits — either the firewall never sees the reply at all or it sees an out-of-state packet and drops it. ICMP survived because the firewall's inspection of ICMP is typically looser (and the echo-reply is often permitted independently), and the SYN reached the server because the <em>forward</em> path was fine. Only the stateful return was broken. Confirm it on the firewall itself:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">R1 firewall — half-open sessions piling up, no return seen</span>
+    <pre class="term"><span class="pc">R1#</span> <span class="out">show policy-firewall sessions</span>
+<span class="out">  Established Sessions</span>
+<span class="out">   Session  10.1.0.20:51通=&gt;10.9.0.10:443  SIS_OPENING  tcp  SYNSENT</span>
+<span class="cmt"># SYNSENT and never advancing: the firewall saw the SYN, opened a half-session,
+# and is still waiting for a SYN-ACK it will never see — because it came back via R2.</span>
+<span class="pc">R1#</span> <span class="out">show policy-map type inspect zone-pair sessions | include Drop|half-open</span>
+<span class="out">   Half-open: climbing    Dropped (out-of-window/state): climbing</span></pre>
+  </div>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">Root Cause</h2>
+  <p class="section-thesis"><em>Name the real cause, not the symptom. "TLS hangs" is the symptom; "the firewall dropped a server reply" is the mechanism; the root cause is a routing choice that put the two halves of a flow on different paths.</em></p>
+
+  <p>The root cause is <strong>asymmetric routing across a stateful boundary.</strong> Not the firewall — the firewall did exactly what a stateful firewall must do: refuse a reply it never saw begin. Not the server, not TLS, not an ACL. The actual defect is upstream, in the routing that decided the return traffic should prefer R2. Find <em>why</em> the branch sends HQ-bound traffic to R2 and you've found the bug:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch core — the route back to HQ prefers R2</span>
+    <pre class="term"><span class="pc">BR-CORE#</span> <span class="out">show ip route 10.1.0.0</span>
+<span class="out">Routing entry for 10.1.0.0/24</span>
+<span class="out">  Known via "static", distance 1, metric 0</span>
+<span class="out">  * 10.0.27.2  <span class="cmt"># a leftover static default toward R2, AD 1 — beats OSPF's AD 110 via R1</span></span>
+<span class="out">     Routing Descriptor Blocks:</span>
+<span class="out">     10.0.27.2, via GigabitEthernet0/1</span></pre>
+  </div>
+
+  <p>A static route toward R2 — added during the branch turn-up for "temporary" reachability and never removed — carries administrative distance 1 and silently wins over the OSPF route (AD 110) that would have sent the return traffic back through R1. Forward traffic follows OSPF out of HQ via R1; return traffic follows the stale static via R2. Two independent routing decisions, each locally reasonable, combine into a split path through a device that cannot tolerate one. That is the whole fault, and it is invisible to anyone looking only at "is the route present?" — the route is present and working. It's just <em>the wrong one for a stateful path</em>.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Why This Hides So Well</span>
+    <p>Every individual check passes. The server is up. The route exists. The firewall is permitting the policy. Ping works, so "the network is fine." Each device, asked about itself, reports health — because no single device owns the fault. It lives in the <em>relationship</em> between two paths, and the only instrument that sees a relationship is comparing forward and reverse. This is the signature of a whole class of faults: when everything is green and it still doesn't work, stop interrogating devices and start comparing directions.</p>
+  </div>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">The Fix</h2>
+  <p class="section-thesis"><em>Make the routing symmetric so both halves of every flow traverse the firewall. Fix the cause (the routing), not the symptom (don't punch a hole in the firewall to "allow" the asymmetry).</em></p>
+
+  <p>The correct fix is to remove the stale static so the branch routes HQ-bound traffic back the way it came — via R1 and its firewall. One line, and the session completes:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch core — remove the leftover static; let OSPF route symmetrically <span class="danger-badge">Changes routing</span></span>
+    <pre class="term"><span class="pc">BR-CORE(config)#</span> <span class="out">no ip route 10.1.0.0 255.255.255.0 10.0.27.2</span>
+<span class="cmt"># Now the only route to 10.1.0.0/24 is OSPF via R1 — the firewall path.</span>
+<span class="pc">BR-CORE#</span> <span class="out">show ip route 10.1.0.0</span>
+<span class="out">  * 10.0.19.1 via OSPF, GigabitEthernet0/0   <span class="cmt"># back through R1. Symmetric again.</span></span></pre>
+  </div>
+
+  <p>Verify the way you reproduced: the forward and reverse traceroutes now agree, the firewall session advances past <code>SYNSENT</code> to established, and the <code>curl</code> that hung now completes its handshake. Re-run the exact failing command — a fix you haven't reproduced is a guess.</p>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 When Asymmetry Is Required, Not Accidental</span>
+    <p>Sometimes two paths are deliberate and you genuinely want to use both. Then the answer is <em>not</em> to weaken the firewall — it's to stop splitting flows across it. Options, in order of preference: (1) keep inspection on a single logical path both directions share (a firewall-on-a-stick, or an active/standby pair with shared state); (2) use a firewall cluster that <em>synchronises session state</em> between the two boxes, so either path can validate the return (the same idea as the stateful-failover <a href="mikrotik-vrrp.html">conntrack sync</a> on the MikroTik side); (3) only as a last resort, and never for internet-facing traffic, scope the specific intra-trusted flow out of stateful inspection. "Allow out-of-state" as a blanket setting turns your stateful firewall back into an ACL — don't.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">The Detection — Catch It Before the Ticket</h2>
+  <p class="section-thesis"><em>The fault is fixed; the lesson is how it reaches you faster next time. Asymmetric routing has a loud signature if anything is watching for it — and nothing was.</em></p>
+
+  <p>This fault announced itself in three places that no one was reading. Wire any one of them and the next occurrence is an alert, not a ticket:</p>
+
+  <ul class="prereqs-list" style="margin-bottom:1rem;">
+    <li><strong>The firewall's half-open / dropped-session counters.</strong> A climbing half-open count and rising out-of-state drops are the direct fingerprint — the firewall telling you it keeps seeing starts without ends. Alert on the drop rate, not just the total. (See <a href="cisco-observability.html">Observability</a> for getting these into SNMP/telemetry.)</li>
+    <li><strong>NetFlow with ingress <em>and</em> egress interface.</strong> A single flow whose forward and return records show different interfaces on the same router — or that only ever appears on one direction — is asymmetry made visible. A NetFlow collector is the cheapest place to <em>see</em> a path split you'd otherwise have to traceroute for.</li>
+    <li><strong>Route-change / static-route auditing.</strong> The root cause was a static route that outranked OSPF. An <a href="cisco-eem.html">EEM</a> applet or config-diff that flags new static routes — especially ones shadowing a dynamic protocol — would have caught the turn-up mistake the day it was made.</li>
+  </ul>
+
+  <p>The through-line of the whole <strong>Broken Campus</strong> series is here: most "mystery" faults aren't mysterious, they're <em>uninstrumented</em>. The packet told the truth the entire time — it just had no one to tell it to.</p>
+
+  <div class="takeaways">
+    <p class="takeaways-title">Takeaways</p>
+    <ol>
+      <li><strong>Reproduce before you theorise.</strong> "The server is down" became "ICMP works, TCP connects then stalls" — and that one precise observation eliminated the server, DNS, and a plain ACL for free.</li>
+      <li><strong>A stateful firewall needs to see both halves.</strong> It permits a reply only because it matches a session it saw open. Split the forward and return paths and it correctly drops the half it never witnessed.</li>
+      <li><strong>Forward vs reverse traceroute is the asymmetry detector.</strong> When everything is green and TCP still fails, stop interrogating individual devices and compare the two directions — the divergence <em>is</em> the diagnosis.</li>
+      <li><strong>Name the root cause, not the symptom.</strong> Not "TLS hangs," not "the firewall drops it" — a stale static route (AD 1) shadowing OSPF (AD 110) put the two halves of every flow on different paths.</li>
+      <li><strong>Fix the routing, not the firewall.</strong> Make the path symmetric; if two paths are truly required, synchronise firewall state — never blanket-allow out-of-state traffic.</li>
+      <li><strong>Unmonitored is the real root cause.</strong> Half-open counters, bidirectional NetFlow, and static-route auditing each would have turned this ticket into an alert. Instrument the signature, not just the service.</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Everything "green" and it still doesn't work?</h3>
+    <p>The faults that burn a day are rarely a dead device — they're a relationship between two things that each look fine alone: a split path, a shadowed route, a state table that never completes. I find them by method and leave you the detection that catches the next one before a user does.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Book a Discovery Call →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← All writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

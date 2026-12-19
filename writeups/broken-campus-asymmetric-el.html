@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>.writeup-back-link:hover{transform:translateX(-2px);background:rgba(26,26,24,1)!important;}</style>
+<title>Broken Campus: Δουλεύει Μόνο Προς τη Μία Κατεύθυνση — S. Markakis</title>
+<meta name="description" content="Μια διαγνωστική ανάλυση: το HQ κάνει ping τον branch server αλλά κάθε TCP session κολλάει. Η μέθοδος — forward vs reverse traceroute — αποκαλύπτει asymmetric routing μέσα από stateful firewall, το κλασικό 'το ping δουλεύει, το browsing όχι'. Root cause, διόρθωση, και το detection που το πιάνει νωρίς.">
+<meta property="og:title" content="Broken Campus: Δουλεύει Μόνο Προς τη Μία Κατεύθυνση — S. Markakis">
+<meta property="og:description" content="Μια διαγνωστική ανάλυση: το HQ κάνει ping τον branch server αλλά κάθε TCP session κολλάει. Η μέθοδος — forward vs reverse traceroute — αποκαλύπτει asymmetric routing μέσα από stateful firewall, το κλασικό 'το ping δουλεύει, το browsing όχι'. Root cause, διόρθωση, και το detection που το πιάνει νωρίς.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html">
+<meta property="og:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png">
+<link rel="canonical" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html">
+
+<link rel="alternate" hreflang="en" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+<link rel="alternate" hreflang="el" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html">
+<link rel="alternate" hreflang="x-default" href="https://s-markakis.github.io/writeups/broken-campus-asymmetric.html">
+
+
+
+
+
+<link rel="stylesheet" href="../fonts/inter.css">
+<link rel="stylesheet" href="../fonts/display.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  :root{--bg:#f0efe9;--card:#fff;--code-bg:#e8e6e0;--term-bg:#e8e6e0;--rule:#e0deda;--body:#5e5a52;--mid:#0f0f0f;--head:#0f0f0f;--accent:#c63d1f;--gotcha:#c08020;--defender:#3a5a78;--font-disp:'Barlow Condensed',sans-serif;--font-body:'Inter',-apple-system,sans-serif;--font-mono:'JetBrains Mono',monospace;}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{font-size:16px;background:var(--bg);color:var(--body);}
+  body{font-family:var(--font-body);font-weight:400;line-height:1.7;background:var(--bg);min-height:100vh;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+  .post-meta{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--body);margin-bottom:.8rem;}
+  .post-meta span{color:var(--accent);font-weight:600;}
+  h1.post-title{font-family:var(--font-disp);font-weight:900;font-size:3rem;line-height:1.05;color:var(--head);text-transform:uppercase;letter-spacing:.02em;margin-bottom:1rem;}
+  .post-subtitle{font-size:1.05rem;color:var(--mid);font-weight:400;margin-bottom:1.4rem;line-height:1.5;}
+  .tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:2rem;}
+  .tag{font-family:var(--font-body);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--head);border-radius:999px;padding:.18em .75em;color:var(--mid);}
+  hr.title-rule{border:none;border-top:1px solid var(--rule);margin-bottom:2rem;}
+  .thesis-card{background:var(--card);border-radius:6px;border-left:3px solid var(--accent);padding:1.6rem 1.8rem;margin-bottom:2.6rem;}
+  .thesis-card p{color:var(--mid);font-size:.98rem;line-height:1.7;}
+  .thesis-card p+p{margin-top:.8rem;}
+  .prereqs-label{font-family:var(--font-disp);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-top:1.2rem;margin-bottom:.5rem;}
+  .prereqs-list{list-style:none;padding:0;}
+  .prereqs-list li{font-size:.88rem;color:var(--mid);padding:.15rem 0 .15rem 1rem;position:relative;}
+  .prereqs-list li::before{content:"›";position:absolute;left:0;color:var(--accent);font-weight:700;}
+  .section-num{font-family:var(--font-disp);font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem;margin-top:2.8rem;}
+  h2.section-title{font-family:var(--font-disp);font-weight:800;font-size:1.9rem;color:var(--head);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin-bottom:.5rem;}
+  .section-thesis{font-style:italic;color:var(--mid);font-size:.95rem;margin-bottom:1.4rem;line-height:1.6;border-bottom:1px solid var(--rule);padding-bottom:.8rem;}
+  h3.sub{font-family:var(--font-disp);font-weight:700;font-size:1.15rem;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .5rem;}
+  p{margin-bottom:1rem;color:var(--body);font-size:.96rem;}
+  strong{color:var(--mid);font-weight:600;}
+  .term-wrap{background:var(--term-bg);border-radius:5px;border:1px solid var(--rule);margin:1.2rem 0;overflow-x:auto;}
+  .term-label{font-family:var(--font-disp);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--body);background:var(--rule);padding:.3rem .9rem;display:block;border-bottom:1px solid var(--rule);}
+  pre.term{font-family:var(--font-mono);font-size:.82rem;line-height:1.75;padding:1rem 1.2rem;white-space:pre;color:var(--mid);background:none;border:none;margin:0;}
+  span.pc{color:var(--accent);font-weight:500;}
+  span.out{color:var(--mid);}
+  span.cmt{color:var(--body);font-style:italic;}
+  span.key{color:var(--accent);font-weight:600;font-style:normal;}
+  code{font-family:var(--font-mono);font-size:.82em;background:var(--code-bg);border:1px solid var(--rule);border-radius:3px;padding:.1em .4em;color:var(--mid);}
+  .callout{border-radius:5px;padding:1rem 1.2rem;margin:1.4rem 0;font-size:.9rem;}
+  .callout-label{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  .callout p{margin:0;font-size:.9rem;}
+  .callout p+p{margin-top:.5rem;}
+  .gotcha{background:var(--card);border-left:3px solid var(--gotcha);}
+  .gotcha .callout-label{color:var(--gotcha);}
+  .didnt-work{background:var(--code-bg);border-left:3px solid var(--rule);}
+  .didnt-work .callout-label{color:var(--body);}
+  .defender{background:var(--card);border-left:3px solid var(--defender);}
+  .defender .callout-label{color:var(--defender);}
+  .diagram-wrap{margin:1.6rem 0;border-radius:6px;border:1px solid var(--rule);overflow:hidden;background:var(--card);}
+  .diagram-wrap svg{display:block;width:100%;height:auto;}
+  kbd{display:inline-block;font-family:var(--font-mono);font-size:.75em;background:var(--head);color:#eae8e3;border-radius:4px;padding:.1em .5em;margin:0 .1em;font-weight:500;letter-spacing:.02em;}
+  .cheat{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem;}
+  .cheat th{font-family:var(--font-disp);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--rule);color:var(--mid);padding:.4rem .8rem;text-align:left;}
+  .cheat td{padding:.4rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .cheat tr:nth-child(even) td{background:var(--card);}
+  .cheat td:first-child{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);white-space:nowrap;}
+  .cheat td:last-child{color:var(--body);font-size:.82rem;}
+  .safe-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:#3a5a78;color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .danger-badge{display:inline-block;font-family:var(--font-disp);font-weight:700;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:3px;padding:.1em .5em;margin-left:.4rem;vertical-align:middle;}
+  .takeaways{background:var(--card);border-radius:6px;padding:1.6rem 1.8rem;margin:2.4rem 0;}
+  .takeaways-title{font-family:var(--font-disp);font-weight:800;font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--head);margin-bottom:1rem;}
+  .takeaways ol{padding-left:1.4rem;}
+  .takeaways li{font-size:.92rem;color:var(--mid);margin-bottom:.55rem;line-height:1.55;}
+  .cta-card{background:var(--card);border-radius:6px;border-top:3px solid var(--accent);padding:1.8rem 2rem;margin-top:2.8rem;text-align:center;}
+  .cta-card h3{font-family:var(--font-disp);font-weight:800;font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin-bottom:.6rem;}
+  .cta-card p{font-size:.93rem;color:var(--mid);max-width:520px;margin:0 auto 1.2rem;}
+  .cta-btn{display:inline-block;background:var(--accent);color:#fff;font-family:var(--font-disp);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;padding:.65em 1.8em;border-radius:4px;transition:opacity .15s;}
+  .cta-btn:hover{opacity:.88;text-decoration:none;}
+  footer{border-top:1px solid var(--rule);margin-top:4rem;padding:1.2rem 1.5rem;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--body);letter-spacing:.04em;}
+  footer a{color:var(--body);}footer a:hover{color:var(--accent);}
+</style>
+<script src="../js/theme.js"></script>
+<style>
+  body.dark {
+    --bg:#0f0f0f; --card:#1a1a1a; --code-bg:#161616; --term-bg:#161616; --rule:#2a2a2a;
+    --body:#959086; --mid:#f4f3ef; --head:#f4f3ef; --accent:#c63d1f;
+    --gotcha:#d9a441; --defender:#6f9fc9;
+  }
+</style>
+<script id="sp1r4-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Broken Campus: Δουλεύει Μόνο Προς τη Μία Κατεύθυνση",
+  "description": "Μια διαγνωστική ανάλυση: το HQ κάνει ping τον branch server αλλά κάθε TCP session κολλάει. Η μέθοδος — forward vs reverse traceroute — αποκαλύπτει asymmetric routing μέσα από stateful firewall. Root cause, διόρθωση, και το detection που το πιάνει νωρίς.",
+  "datePublished": "2026-12-19",
+  "dateModified": "2026-12-19",
+  "author": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "S. Markakis",
+    "url": "https://s-markakis.github.io/"
+  },
+  "url": "https://s-markakis.github.io/writeups/broken-campus-asymmetric-el.html",
+  "image": "https://s-markakis.github.io/writeups/assets/og/broken-campus-asymmetric.png",
+  "keywords": [
+    "cisco",
+    "troubleshooting",
+    "routing"
+  ],
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://s-markakis.github.io/blog.html#broken-campus-asymmetric"
+  },
+  "timeRequired": "PT11M"
+}
+</script>
+</head>
+<body class="has-nav">
+<nav id="site-nav"></nav>
+<a href="../blog.html" class="writeup-back-link" style="position:fixed;top:66px;left:18px;z-index:51;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(26,26,24,0.92);color:#eae8e3;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.04em;text-decoration:none;border-radius:4px;border:0.5px solid rgba(234,232,227,0.15);backdrop-filter:blur(8px);transition:transform 0.18s,background 0.18s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Πίσω στο blog</a>
+
+<div class="wrap">
+  <p style="font-size:.8rem;letter-spacing:.04em;color:var(--body);margin-bottom:1.4rem;"><a href="broken-campus-asymmetric.html" style="font-weight:600;">English</a> &nbsp;·&nbsp; <strong style="color:var(--mid);">Ελληνικά</strong></p>
+
+  <p class="post-meta"><span>Cisco / Troubleshooting</span> &nbsp;·&nbsp; Broken Campus &nbsp;·&nbsp; Δεκέμβριος 2026</p>
+  <h1 class="post-title">Broken Campus<br>Δουλεύει Μόνο Προς τη Μία Κατεύθυνση</h1>
+  <p class="post-subtitle">Το ticket λέει "ο branch server είναι κάτω". Αλλά κάνει ping μια χαρά. Το HTTPS και το SSH είναι που κολλάνε — συνδέονται, μετά παγώνουν. Αυτό είναι το fault που στέλνει κόσμο να κυνηγά τον server, τα firewall rules, την εφαρμογή, τα πάντα εκτός από το ένα πράγμα που όντως φταίει: τα πακέτα βγαίνουν από τη μία πόρτα και γυρίζουν από άλλη. Αυτό είναι το πρώτο post του <strong>Broken Campus</strong> — ένα fault αναλυμένο όπως αναλύεται ένα πραγματικό, με μέθοδο, όχι με μαντεψιές.</p>
+  <div class="tags">
+    <span class="tag">Cisco IOS</span>
+    <span class="tag">Troubleshooting</span>
+    <span class="tag">Routing</span>
+    <span class="tag">Firewall</span>
+    <span class="tag">Asymmetric</span>
+    <span class="tag">Μέθοδος</span>
+  </div>
+  <hr class="title-rule">
+
+  <!-- Hero diagram: asymmetric path — SYN through the firewall, SYN-ACK bypasses it and is dropped (theme-aware, animated) -->
+  <div class="diagram-wrap" style="margin-bottom:2rem;">
+    <svg viewBox="0 0 720 300" role="img" aria-label="Κινούμενο asymmetric routing: το SYN ταξιδεύει από το HQ στο branch μέσα από το firewall που χτίζει session· το SYN-ACK επιστρέφει μέσω δεύτερου router που παρακάμπτει το firewall, οπότε το firewall δεν το βλέπει ποτέ και ρίχνει την out-of-state απάντηση — το TCP handshake δεν ολοκληρώνεται ποτέ.">
+      <style>
+        .bc1box{fill:var(--card);stroke-width:1.5;}
+        .bc1ttl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:12px;letter-spacing:.04em;text-anchor:middle;}
+        .bc1lbl{fill:var(--mid);font-family:var(--font-disp),sans-serif;font-weight:700;font-size:12px;text-anchor:middle;}
+        .bc1sub{fill:var(--body);font-family:var(--font-mono),monospace;font-size:8.5px;text-anchor:middle;}
+        .bc1cap{fill:var(--body);font-family:var(--font-body),sans-serif;font-size:9px;text-anchor:middle;}
+        .bc1fwd{stroke:var(--defender);stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:4 3;}
+        .bc1rev{stroke:var(--accent);stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:4 3;}
+        .bc1syn{fill:var(--defender);}
+        .bc1ack{fill:var(--accent);}
+        @keyframes bc1synmove{0%{offset-distance:0%;opacity:0;}4%{opacity:1;}44%{offset-distance:100%;opacity:1;}50%{offset-distance:100%;opacity:0;}100%{opacity:0;}}
+        @keyframes bc1ackmove{0%,50%{offset-distance:0%;opacity:0;}54%{opacity:1;}82%{offset-distance:62%;opacity:1;}90%{offset-distance:62%;opacity:0;}100%{opacity:0;}}
+        @keyframes bc1synCap{0%,46%{opacity:1;}52%,100%{opacity:0;}}
+        @keyframes bc1ackCap{0%,52%{opacity:0;}58%,96%{opacity:1;}100%{opacity:0;}}
+        @keyframes bc1drop{0%,80%{opacity:0;}86%,96%{opacity:1;}100%{opacity:0;}}
+        .bc1-syn{offset-path:path('M 92 96 L 300 60 L 470 60 L 628 96');offset-rotate:0deg;animation:bc1synmove 7s ease-in-out infinite;}
+        .bc1-ack{offset-path:path('M 628 150 L 470 240 L 300 240 L 92 150');offset-rotate:0deg;animation:bc1ackmove 7s ease-in-out infinite;}
+        .bc1-c-syn{animation:bc1synCap 7s ease-in-out infinite;}
+        .bc1-c-ack{animation:bc1ackCap 7s ease-in-out infinite;}
+        .bc1-x{animation:bc1drop 7s ease-in-out infinite;}
+        @media (prefers-reduced-motion:reduce){
+          .bc1-syn{animation:none;offset-distance:100%;opacity:1;}
+          .bc1-ack{animation:none;offset-distance:62%;opacity:1;}
+          .bc1-c-syn{animation:none;opacity:1;}
+          .bc1-c-ack{animation:none;opacity:1;}
+          .bc1-x{animation:none;opacity:1;}
+          .bc1fwd,.bc1rev{opacity:.7;}
+        }
+      </style>
+      <rect class="bc1box" x="22" y="112" width="120" height="48" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1lbl" x="82" y="132">HQ client</text>
+      <text class="bc1sub" x="82" y="148">10.1.0.20</text>
+      <rect class="bc1box" x="588" y="112" width="120" height="48" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1lbl" x="648" y="132">branch srv</text>
+      <text class="bc1sub" x="648" y="148">10.9.0.10</text>
+      <rect class="bc1box" x="300" y="38" width="170" height="44" rx="6" style="stroke:var(--defender);"/>
+      <text class="bc1ttl" x="385" y="57" style="fill:var(--defender);">R1 · STATEFUL FW</text>
+      <text class="bc1sub" x="385" y="72">βλέπει SYN → χτίζει session</text>
+      <rect class="bc1box" x="300" y="218" width="170" height="44" rx="6" style="stroke:var(--rule);"/>
+      <text class="bc1ttl" x="385" y="237">R2 · απλό route</text>
+      <text class="bc1sub" x="385" y="252">κανένα firewall εδώ</text>
+      <path class="bc1fwd" d="M 92 96 L 300 60 L 470 60 L 628 96"/>
+      <path class="bc1rev" d="M 628 150 L 470 240 L 300 240 L 92 150"/>
+      <text class="bc1cap bc1-c-syn" x="360" y="20" style="fill:var(--defender);font-weight:700;">SYN έξω μέσω R1 → το firewall καταγράφει το flow → φτάνει στον server</text>
+      <text class="bc1cap bc1-c-ack" x="360" y="20" style="fill:var(--accent);font-weight:700;">SYN-ACK πίσω μέσω R2 → το firewall δεν το είδε ποτέ → drop out-of-state</text>
+      <text class="bc1-x" x="300" y="246" style="fill:var(--accent);font-weight:800;font-size:20px;text-anchor:middle;font-family:var(--font-body),sans-serif;">✕</text>
+      <g class="bc1-syn"><circle class="bc1syn" r="7"/><text x="0" y="3" style="fill:#fff;font-family:var(--font-mono),monospace;font-size:7px;text-anchor:middle;font-weight:700;">S</text></g>
+      <g class="bc1-ack"><circle class="bc1ack" r="7"/><text x="0" y="3" style="fill:#fff;font-family:var(--font-mono),monospace;font-size:7px;text-anchor:middle;font-weight:700;">SA</text></g>
+      <text class="bc1cap" x="360" y="290">ίδιοι δύο hosts, δύο διαφορετικές διαδρομές — και stateful κουτί μόνο στη μία</text>
+    </svg>
+  </div>
+
+  <!-- Thesis / series intro -->
+  <div class="thesis-card">
+    <p>Το <strong>Broken Campus</strong> είναι μια σειρά troubleshooting. Κάθε post παίρνει ένα fault — από αυτά που όντως φτάνουν ως ασαφές ticket — και το δουλεύει όπως δουλεύεις ένα πραγματικό: πρώτα το σύμπτωμα, μετά μια μέθοδος που αποκλείει αιτίες με σειρά, μετά το root cause ονομασμένο με ακρίβεια, η διόρθωση, και το detection που θα το είχε πιάσει πριν το ticket. Όχι ξεναγήσεις σε features· το θέμα είναι ο <em>συλλογισμός</em>. Είναι ο εκτενής σύντροφος του <a href="cisco-lab-troubleshooting-el.html">The Broken Campus — Eight Faults</a>, όπου το ίδιο campus παίρνει οκτώ προβλήματα ταυτόχρονα.</p>
+    <p>Αυτό εδώ είναι το fault που ταπεινώνει, γιατί το συνηθισμένο ένστικτο — "ο server είναι κάτω" — είναι ενεργά λάθος. Ο server είναι πάνω, προσβάσιμος, και απαντά. Το δίκτυο προωθεί. Κάθε συσκευή είναι "πράσινη". Και το TCP ακόμα δεν δουλεύει, με τρόπο που μοιάζει με bug εφαρμογής μέχρι να μετρήσεις το ένα πράγμα που κανείς δεν μετρά: αν το πακέτο γυρίζει <em>πίσω</em> από εκεί που <em>βγήκε</em>.</p>
+    <div class="prereqs-label">Προαπαιτούμενα</div>
+    <ul class="prereqs-list">
+      <li>Διαβάζεις routing table και τρέχεις <code>traceroute</code> — <a href="cisco-routing-ospf-el.html">Static Routing &amp; OSPF</a></li>
+      <li>Ξέρεις τι παρακολουθεί ένα stateful firewall — <a href="cisco-zbf-el.html">Zone-Based Firewall</a></li>
+      <li>Βοηθά: πώς παίρνονται οι αποφάσεις forwarding ανά πακέτο — το forwarding path, που καλύπτεται στην πορεία εδώ</li>
+    </ul>
+  </div>
+
+  <!-- 01 -->
+  <p class="section-num">01</p>
+  <h2 class="section-title">Το Σύμπτωμα</h2>
+  <p class="section-thesis"><em>Διάβασε το ticket κυριολεκτικά, μετά αναπαρήγαγέ το με ακρίβεια. Το "ο server είναι κάτω" είναι συμπέρασμα· αυτό που χρειάζεσαι είναι η ακριβής συμπεριφορά — ποιο πρωτόκολλο, ποια κατεύθυνση, και πώς μοιάζει στ' αλήθεια η "αποτυχία".</em></p>
+
+  <p>Το ticket: <em>"Κανείς στο HQ δεν φτάνει τον νέο branch file server (10.9.0.10). Είναι κάτω."</em> Η πρώτη κίνηση δεν είναι ποτέ να πιστέψεις τη διάγνωση του ticket — είναι να αναπαραγάγεις το σύμπτωμα και να το κάνεις συγκεκριμένο. Από ένα HQ workstation:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">HQ workstation — αναπαρηγαγε, και προσεξε τι δουλευει</span>
+    <pre class="term"><span class="pc">C:\&gt;</span> <span class="out">ping 10.9.0.10</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=9ms TTL=253</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=8ms TTL=253</span>      <span class="cmt"># Το ICMP μια χαρά. Τέσσερα στα τέσσερα.</span>
+
+<span class="pc">C:\&gt;</span> <span class="out">curl -v https://10.9.0.10</span>
+<span class="out">* Trying 10.9.0.10:443...</span>
+<span class="out">* Connected to 10.9.0.10 (10.9.0.10) port 443</span>       <span class="cmt"># Το TCP λέει connected...</span>
+<span class="out">* TLS handshake, Client hello (1):</span>
+<span class="cmt"># ...και μετά τίποτα. Κολλάει εδώ μέχρι να κάνει timeout.</span></pre>
+  </div>
+
+  <p>Αυτό το κενό ανάμεσα στις δύο εντολές είναι όλη η υπόθεση, και μας έχει πει ήδη περισσότερα από το ticket. <strong>Το ICMP πετυχαίνει. Το TCP συνδέεται και μετά κολλάει.</strong> Ο server δεν είναι κάτω — απάντησε σε ICMP και δέχτηκε σύνδεση TCP. Κάτι αφήνει τα πρώτα πακέτα να περάσουν και μετά στραγγαλίζει τη συνομιλία. Γράψε τα γεγονότα πριν σχηματίσεις θεωρία: το ping δουλεύει και στις δύο κατευθύνσεις (οι απαντήσεις αποδεικνύουν ότι η διαδρομή επιστροφής υπάρχει για ICMP)· το TCP φτάνει στο <code>Connected</code> (άρα το SYN έφτασε) αλλά δεν ολοκληρώνει ποτέ το handshake ή την ανταλλαγή TLS (άρα κάτι μετά το SYN χάνεται). Κράτα αυτά τα δύο γεγονότα — θα σκοτώσουν τις περισσότερες υποθέσεις στην επόμενη ενότητα χωρίς καμία αλλαγή config.</p>
+
+  <!-- 02 -->
+  <p class="section-num">02</p>
+  <h2 class="section-title">Ο Χάρτης — Τι Θα Έπρεπε να Συμβαίνει</h2>
+  <p class="section-thesis"><em>Πριν κάνεις probe, σχεδίασε τη διαδρομή. Δεν μπορείς να πεις ότι ένα πακέτο πήγε λάθος αν δεν ξέρεις τον σωστό δρόμο. Δύο λεπτά με την τοπολογία γλιτώνουν είκοσι με ένα debug.</em></p>
+
+  <p>Το branch είναι dual-homed προς το HQ — δύο links, για redundancy, που είναι καλός σχεδιασμός και ακριβώς η συνθήκη που χρειάζεται αυτό το fault. Το HQ φτάνει το branch πάνω από ένα WAN με δύο routers, <strong>R1</strong> και <strong>R2</strong>. Ο R1 είναι η κύρια διαδρομή και τρέχει το <a href="cisco-zbf-el.html">zone-based firewall</a> που επιθεωρεί κίνηση μεταξύ της ζώνης HQ και της ζώνης branch. Ο R2 είναι το backup, ένας απλός router χωρίς επιθεώρηση. Η πρόθεση: όλη η κίνηση μεταξύ των sites περνά από τον R1 ώστε το firewall να βλέπει κάθε flow, και τα δύο μισά του, και ο R2 να κουβαλά κίνηση μόνο αν πεθάνει ο R1.</p>
+
+  <p>Ένα stateful firewall δουλεύει μόνο αν βλέπει <em>και τις δύο κατευθύνσεις</em> μιας σύνδεσης. Βλέπει το SYN να βγαίνει, δημιουργεί μια εγγραφή session (source, destination, ports, state), και μετά επιτρέπει το επιστρεφόμενο SYN-ACK <em>επειδή ταιριάζει σε αυτή την εγγραφή</em>. Μια απάντηση χωρίς αντίστοιχο session, σωστά, ρίχνεται — αυτό είναι όλο το νόημα του "stateful". Άρα ο σχεδιασμός έχει μια ανείπωτη απαίτηση: η διαδρομή εμπρός και η διαδρομή επιστροφής πρέπει να είναι η <em>ίδια</em> διαδρομή, ο R1. Τη στιγμή που αποκλίνουν, το firewall επιθεωρεί μισή συνομιλία. Το hero diagram πιο πάνω είναι αυτή η απόκλιση: το SYN βγαίνει μέσω R1 και χτίζει session· το SYN-ACK γυρίζει μέσω R2, που το firewall δεν βλέπει ποτέ, οπότε όταν η πλευρά του client περιμένει το ολοκληρωμένο handshake δεν φτάνει ποτέ.</p>
+
+  <!-- 03 -->
+  <p class="section-num">03</p>
+  <h2 class="section-title">Το Στένεμα <span class="safe-badge">Read-only</span></h2>
+  <p class="section-thesis"><em>Ξόδεψε υποθέσεις με σειρά φθηνότητας, και άσε τα δύο γεγονότα από το §01 να κάνουν τον αποκλεισμό. Κάθε καλό session troubleshooting είναι κυρίως ο πειθαρχημένος αποκλεισμός του τι ΔΕΝ είναι.</em></p>
+
+  <p>Το ένστικτο είναι να αρχίσεις να αλλάζεις πράγματα. Αντιστάσου. Βάλε κάτω τους υποψήφιους και χτύπα τον καθένα απέναντι σε αυτό που ήδη ξέρεις:</p>
+
+  <table class="cheat">
+    <thead><tr><th>Υπόθεση</th><th>Σκοτώνεται από</th></tr></thead>
+    <tbody>
+      <tr><td>Ο server κάτω</td><td>Απαντά ICMP και δέχεται τη σύνδεση TCP. Δεν είναι κάτω.</td></tr>
+      <tr><td>DNS</td><td>Χρησιμοποιήσαμε σκέτα IP. Ποτέ δεν μπήκε στο παιχνίδι.</td></tr>
+      <tr><td>Ένα ACL που μπλοκάρει 443</td><td>Ένα απλό ACL drop θα αρνιόταν το SYN — όχι <code>Connected</code>. Πήραμε <code>Connected</code>, άρα το SYN έφτασε κι ο server απάντησε. Ένα stateless ACL επίσης δεν θα άφηνε ICMP και θα έκοβε μόνο τα TLS bytes ενός established flow.</td></tr>
+      <tr><td>MTU / MSS black hole</td><td>Πιθανό σχήμα (μικρά πακέτα οκ, μεγάλα κολλάνε) — αξίζει ένας έλεγχος, πιο κάτω. Αλλά εδώ ακόμα και το μικροσκοπικό TLS Client Hello κολλάει, που είναι πολύ νωρίς για τοίχο MTU.</td></tr>
+      <tr><td>Εφαρμογή / TLS</td><td>Δεν αποκλείεται ακόμα μόνο από το HQ — οπότε πήγαινε να το αποδείξεις από την πλευρά του server.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Δύο φθηνά reads το ξεκαθαρίζουν. Πρώτα, απόκλεισε το MTU σωστά με ένα do-not-fragment ping σε μέγεθος· πετυχαίνει, άρα δεν υπάρχει τοίχος 1500 bytes στη διαδρομή:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">HQ — το MTU δεν ειναι ο ενοχος</span>
+    <pre class="term"><span class="pc">C:\&gt;</span> <span class="out">ping -f -l 1472 10.9.0.10</span>
+<span class="out">Reply from 10.9.0.10: bytes=32 time=9ms TTL=253</span>   <span class="cmt"># frames 1500 bytes περνούν άκρη-άκρη</span></pre>
+  </div>
+
+  <p>Δεύτερον — και αυτό είναι που ανάβει τα φώτα — πήγαινε στον <em>server</em> και δες τι βλέπει όταν το HQ συνδέεται. Αν ο server λαμβάνει το SYN και στέλνει SYN-ACK, τότε ο server και η εφαρμογή είναι αθώοι και η απώλεια είναι στη διαδρομή <em>επιστροφής</em>:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch server (10.9.0.10) — κανει τα παντα σωστα</span>
+    <pre class="term"><span class="pc">srv#</span> <span class="out">tcpdump -ni eth0 host 10.1.0.20 and port 443</span>
+<span class="out">10:14:02.113  10.1.0.20.51xxx &gt; 10.9.0.10.443: Flags [S], seq 441002</span>
+<span class="out">10:14:02.113  10.9.0.10.443 &gt; 10.1.0.20.51xxx: Flags [S.], seq 90b1, ack 441003</span>
+<span class="out">10:14:03.114  10.9.0.10.443 &gt; 10.1.0.20.51xxx: Flags [S.], seq 90b1, ack 441003</span>
+<span class="out">10:14:05.120  10.9.0.10.443 &gt; 10.1.0.20.51xxx: Flags [S.], seq 90b1, ack 441003</span>
+<span class="cmt"># Ο server ΠΑΙΡΝΕΙ το SYN και ΑΠΑΝΤΑ με SYN-ACK — τρεις φορές, κάνοντας retransmit,
+# γιατί δεν ακούει ποτέ το ACK του client. Ο server είναι αθώος. Το SYN-ACK
+# φεύγει από τον server και δεν κλείνει ποτέ τον βρόχο. Η διαδρομή επιστροφής είναι ο τόπος του εγκλήματος.</span></pre>
+  </div>
+
+  <!-- 04 -->
+  <p class="section-num">04</p>
+  <h2 class="section-title">Το Σημάδι — Forward vs Reverse Traceroute</h2>
+  <p class="section-thesis"><em>Η μία μέτρηση που αποκαλύπτει την ασυμμετρία: ιχνηλάτησε τη διαδρομή και προς τις δύο κατευθύνσεις και σύγκρινε. Αν διαφέρουν, βρήκες το σχήμα του προβλήματος πριν ακόμα ξέρεις την αιτία.</em></p>
+
+  <p>Όλα τώρα δείχνουν τη διαδρομή επιστροφής, οπότε μέτρησέ την απευθείας. Κάνε trace από το HQ στο branch, μετά από το branch πίσω στο HQ, και βάλε τα δύο δίπλα-δίπλα. Αυτή είναι η καρδιά της μεθόδου — και η κίνηση που σχεδόν κανείς δεν κάνει, επειδή το traceroute μοιάζει εργαλείο μόνο-εμπρός:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Forward: HQ edge → branch server (μεσω R1, η διαδρομη του firewall)</span>
+    <pre class="term"><span class="pc">HQ-EDGE#</span> <span class="out">traceroute 10.9.0.10</span>
+<span class="out">  1   10.0.12.1    4 msec   <span class="cmt"># R1</span></span>
+<span class="out">  2   10.0.19.2    8 msec   <span class="cmt"># R1 → branch core</span></span>
+<span class="out">  3   10.9.0.10    9 msec</span></pre>
+  </div>
+  <div class="term-wrap">
+    <span class="term-label">Reverse: branch server → HQ (μεσω R2 — εντελως αλλος router)</span>
+    <pre class="term"><span class="pc">BR-CORE#</span> <span class="out">traceroute 10.1.0.20 source 10.9.0.10</span>
+<span class="out">  1   10.9.0.1     3 msec</span>
+<span class="out">  2   <span class="pc">10.0.27.2</span>    7 msec   <span class="cmt"># R2 — ΟΧΙ R1. Οι διαδρομές αποκλίνουν εδώ.</span></span>
+<span class="out">  3   10.1.0.1     8 msec</span>
+<span class="out">  4   10.1.0.20    9 msec</span></pre>
+  </div>
+
+  <p>Να το. Έξω μέσω R1· πίσω μέσω R2. Η διαδρομή εμπρός και επιστροφής δεν είναι η ίδια, και το firewall ζει μόνο στον R1. Το SYN χτίζει session στο firewall του R1· το SYN-ACK γυρίζει σπίτι μέσω R2, που δεν συμβουλεύεται ποτέ αυτόν τον πίνακα session, και — ανάλογα με το πού κάθεται η επιθεώρηση — είτε το firewall δεν βλέπει καθόλου την απάντηση είτε βλέπει ένα out-of-state πακέτο και το ρίχνει. Το ICMP επέζησε επειδή η επιθεώρηση ICMP είναι τυπικά πιο χαλαρή (και το echo-reply συχνά επιτρέπεται ανεξάρτητα), και το SYN έφτασε τον server επειδή η <em>εμπρός</em> διαδρομή ήταν εντάξει. Μόνο η stateful επιστροφή ήταν σπασμένη. Επιβεβαίωσέ το στο ίδιο το firewall:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">R1 firewall — half-open sessions μαζευονται, καμια επιστροφη δεν φαινεται</span>
+    <pre class="term"><span class="pc">R1#</span> <span class="out">show policy-firewall sessions</span>
+<span class="out">  Established Sessions</span>
+<span class="out">   Session  10.1.0.20:51xxx=&gt;10.9.0.10:443  SIS_OPENING  tcp  SYNSENT</span>
+<span class="cmt"># SYNSENT και δεν προχωρά ποτέ: το firewall είδε το SYN, άνοιξε μισό-session,
+# και περιμένει ακόμα ένα SYN-ACK που δεν θα δει ποτέ — γιατί γύρισε μέσω R2.</span>
+<span class="pc">R1#</span> <span class="out">show policy-map type inspect zone-pair sessions | include Drop|half-open</span>
+<span class="out">   Half-open: ανεβαίνει    Dropped (out-of-window/state): ανεβαίνει</span></pre>
+  </div>
+
+  <!-- 05 -->
+  <p class="section-num">05</p>
+  <h2 class="section-title">Το Root Cause</h2>
+  <p class="section-thesis"><em>Ονόμασε την πραγματική αιτία, όχι το σύμπτωμα. "Το TLS κολλάει" είναι το σύμπτωμα· "το firewall έριξε μια απάντηση server" είναι ο μηχανισμός· το root cause είναι μια επιλογή routing που έβαλε τα δύο μισά ενός flow σε διαφορετικές διαδρομές.</em></p>
+
+  <p>Το root cause είναι <strong>asymmetric routing μέσα από ένα stateful boundary.</strong> Όχι το firewall — το firewall έκανε ακριβώς αυτό που πρέπει να κάνει ένα stateful firewall: να αρνηθεί μια απάντηση που δεν είδε ποτέ να ξεκινά. Όχι ο server, όχι το TLS, όχι ένα ACL. Το πραγματικό ελάττωμα είναι upstream, στο routing που αποφάσισε ότι η κίνηση επιστροφής πρέπει να προτιμά τον R2. Βρες <em>γιατί</em> το branch στέλνει την κίνηση προς HQ στον R2 και βρήκες το bug:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch core — το route πισω στο HQ προτιμα τον R2</span>
+    <pre class="term"><span class="pc">BR-CORE#</span> <span class="out">show ip route 10.1.0.0</span>
+<span class="out">Routing entry for 10.1.0.0/24</span>
+<span class="out">  Known via "static", distance 1, metric 0</span>
+<span class="out">  * 10.0.27.2  <span class="cmt"># ένα ξεχασμένο static προς R2, AD 1 — νικά το OSPF με AD 110 μέσω R1</span></span>
+<span class="out">     Routing Descriptor Blocks:</span>
+<span class="out">     10.0.27.2, via GigabitEthernet0/1</span></pre>
+  </div>
+
+  <p>Ένα static route προς τον R2 — που προστέθηκε στο στήσιμο του branch για "προσωρινή" προσβασιμότητα και δεν αφαιρέθηκε ποτέ — κουβαλά administrative distance 1 και κερδίζει σιωπηλά πάνω στο OSPF route (AD 110) που θα έστελνε την κίνηση επιστροφής πίσω μέσω R1. Η κίνηση εμπρός ακολουθεί το OSPF έξω από το HQ μέσω R1· η κίνηση επιστροφής ακολουθεί το μπαγιάτικο static μέσω R2. Δύο ανεξάρτητες αποφάσεις routing, η καθεμία τοπικά λογική, συνδυάζονται σε μια σπασμένη διαδρομή μέσα από μια συσκευή που δεν την ανέχεται. Αυτό είναι όλο το fault, και είναι αόρατο σε όποιον κοιτά μόνο "υπάρχει το route;" — το route υπάρχει και δουλεύει. Απλώς είναι <em>το λάθος για μια stateful διαδρομή</em>.</p>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Γιατί Κρύβεται Τόσο Καλά</span>
+    <p>Κάθε ξεχωριστός έλεγχος περνά. Ο server είναι πάνω. Το route υπάρχει. Το firewall επιτρέπει το policy. Το ping δουλεύει, άρα "το δίκτυο είναι μια χαρά". Κάθε συσκευή, ρωτημένη για τον εαυτό της, αναφέρει υγεία — γιατί καμία μόνη συσκευή δεν κατέχει το fault. Ζει στη <em>σχέση</em> ανάμεσα σε δύο διαδρομές, και το μόνο όργανο που βλέπει σχέση είναι η σύγκριση εμπρός και επιστροφής. Αυτή είναι η υπογραφή μιας ολόκληρης κατηγορίας faults: όταν όλα είναι πράσινα κι ακόμα δεν δουλεύει, σταμάτα να ανακρίνεις συσκευές και άρχισε να συγκρίνεις κατευθύνσεις.</p>
+  </div>
+
+  <!-- 06 -->
+  <p class="section-num">06</p>
+  <h2 class="section-title">Η Διόρθωση</h2>
+  <p class="section-thesis"><em>Κάνε το routing συμμετρικό ώστε και τα δύο μισά κάθε flow να περνούν από το firewall. Διόρθωσε την αιτία (το routing), όχι το σύμπτωμα (μην τρυπήσεις το firewall για να "επιτρέψεις" την ασυμμετρία).</em></p>
+
+  <p>Η σωστή διόρθωση είναι να αφαιρέσεις το μπαγιάτικο static ώστε το branch να δρομολογεί την κίνηση προς HQ πίσω από εκεί που ήρθε — μέσω R1 και του firewall του. Μία γραμμή, και το session ολοκληρώνεται:</p>
+
+  <div class="term-wrap">
+    <span class="term-label">Branch core — αφαιρεσε το ξεχασμενο static· ασε το OSPF να δρομολογει συμμετρικα <span class="danger-badge">Αλλάζει routing</span></span>
+    <pre class="term"><span class="pc">BR-CORE(config)#</span> <span class="out">no ip route 10.1.0.0 255.255.255.0 10.0.27.2</span>
+<span class="cmt"># Τώρα το μόνο route προς 10.1.0.0/24 είναι OSPF μέσω R1 — η διαδρομή του firewall.</span>
+<span class="pc">BR-CORE#</span> <span class="out">show ip route 10.1.0.0</span>
+<span class="out">  * 10.0.19.1 via OSPF, GigabitEthernet0/0   <span class="cmt"># πίσω μέσω R1. Συμμετρικό ξανά.</span></span></pre>
+  </div>
+
+  <p>Επιβεβαίωσε όπως αναπαρήγαγες: τα forward και reverse traceroutes τώρα συμφωνούν, το session του firewall προχωρά πέρα από το <code>SYNSENT</code> σε established, και το <code>curl</code> που κολλούσε τώρα ολοκληρώνει το handshake του. Ξανατρέξε την ακριβή εντολή που αποτύγχανε — μια διόρθωση που δεν αναπαρήγαγες είναι μαντεψιά.</p>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Όταν η Ασυμμετρία Είναι Απαίτηση, Όχι Ατύχημα</span>
+    <p>Μερικές φορές δύο διαδρομές είναι σκόπιμες και όντως θες να χρησιμοποιείς και τις δύο. Τότε η απάντηση <em>δεν</em> είναι να αποδυναμώσεις το firewall — είναι να σταματήσεις να σπας flows πάνω του. Επιλογές, κατά σειρά προτίμησης: (1) κράτα την επιθεώρηση σε μία λογική διαδρομή που μοιράζονται και οι δύο κατευθύνσεις (firewall-on-a-stick, ή ζεύγος active/standby με κοινό state)· (2) χρησιμοποίησε firewall cluster που <em>συγχρονίζει το session state</em> μεταξύ των δύο κουτιών, ώστε οποιαδήποτε διαδρομή να επικυρώνει την επιστροφή (η ίδια ιδέα με το stateful-failover <a href="mikrotik-vrrp-el.html">conntrack sync</a> από τη μεριά του MikroTik)· (3) μόνο ως έσχατη λύση, και ποτέ για κίνηση προς internet, βγάλε το συγκεκριμένο intra-trusted flow από τη stateful επιθεώρηση. Το "allow out-of-state" ως γενική ρύθμιση γυρίζει το stateful firewall σου πάλι σε ACL — μην το κάνεις.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">Το Detection — Πιάσ' το Πριν το Ticket</h2>
+  <p class="section-thesis"><em>Το fault διορθώθηκε· το μάθημα είναι πώς θα σε φτάσει πιο γρήγορα την επόμενη φορά. Το asymmetric routing έχει δυνατή υπογραφή αν κάτι την παρακολουθεί — και τίποτα δεν την παρακολουθούσε.</em></p>
+
+  <p>Αυτό το fault ανακοινώθηκε σε τρία σημεία που κανείς δεν διάβαζε. Σύνδεσε οποιοδήποτε ένα από αυτά και η επόμενη εμφάνιση είναι alert, όχι ticket:</p>
+
+  <ul class="prereqs-list" style="margin-bottom:1rem;">
+    <li><strong>Οι μετρητές half-open / dropped-session του firewall.</strong> Ένα ανεβαίνον half-open count και αυξανόμενα out-of-state drops είναι το άμεσο αποτύπωμα — το firewall σου λέει ότι βλέπει συνέχεια ξεκινήματα χωρίς τέλη. Alert στον ρυθμό drop, όχι μόνο στο σύνολο. (Δες <a href="cisco-observability-el.html">Observability</a> για να τα φέρεις σε SNMP/telemetry.)</li>
+    <li><strong>NetFlow με ingress <em>και</em> egress interface.</strong> Ένα μοναδικό flow του οποίου τα records εμπρός και επιστροφής δείχνουν διαφορετικά interfaces στον ίδιο router — ή που εμφανίζεται μόνο στη μία κατεύθυνση — είναι η ασυμμετρία ορατή. Ένας collector NetFlow είναι το φθηνότερο μέρος να <em>δεις</em> ένα σπάσιμο διαδρομής που αλλιώς θα το κυνηγούσες με traceroute.</li>
+    <li><strong>Έλεγχος αλλαγών route / static-route.</strong> Το root cause ήταν ένα static route που ξεπέρασε το OSPF. Ένα <a href="cisco-eem-el.html">EEM</a> applet ή ένα config-diff που σημαίνει νέα static routes — ειδικά όσα σκιάζουν ένα dynamic protocol — θα είχε πιάσει το λάθος στο στήσιμο την ίδια μέρα που έγινε.</li>
+  </ul>
+
+  <p>Η κόκκινη κλωστή όλης της σειράς <strong>Broken Campus</strong> είναι εδώ: τα περισσότερα "μυστήρια" faults δεν είναι μυστήρια, είναι <em>χωρίς instrumentation</em>. Το πακέτο έλεγε την αλήθεια όλη την ώρα — απλώς δεν είχε σε ποιον να την πει.</p>
+
+  <div class="takeaways">
+    <p class="takeaways-title">Συμπεράσματα</p>
+    <ol>
+      <li><strong>Αναπαρήγαγε πριν θεωρητικολογήσεις.</strong> Το "ο server είναι κάτω" έγινε "το ICMP δουλεύει, το TCP συνδέεται και μετά κολλάει" — και αυτή η μία ακριβής παρατήρηση απέκλεισε δωρεάν τον server, το DNS, κι ένα απλό ACL.</li>
+      <li><strong>Ένα stateful firewall πρέπει να βλέπει και τα δύο μισά.</strong> Επιτρέπει μια απάντηση μόνο επειδή ταιριάζει σε session που είδε να ανοίγει. Σπάσε τις διαδρομές εμπρός και επιστροφής και σωστά ρίχνει το μισό που δεν είδε ποτέ.</li>
+      <li><strong>Το forward vs reverse traceroute είναι ο ανιχνευτής ασυμμετρίας.</strong> Όταν όλα είναι πράσινα κι ακόμα το TCP αποτυγχάνει, σταμάτα να ανακρίνεις ξεχωριστές συσκευές και σύγκρινε τις δύο κατευθύνσεις — η απόκλιση <em>είναι</em> η διάγνωση.</li>
+      <li><strong>Ονόμασε το root cause, όχι το σύμπτωμα.</strong> Όχι "το TLS κολλάει", όχι "το firewall το ρίχνει" — ένα μπαγιάτικο static route (AD 1) που σκίαζε το OSPF (AD 110) έβαλε τα δύο μισά κάθε flow σε διαφορετικές διαδρομές.</li>
+      <li><strong>Διόρθωσε το routing, όχι το firewall.</strong> Κάνε τη διαδρομή συμμετρική· αν όντως απαιτούνται δύο διαδρομές, συγχρόνισε το firewall state — ποτέ blanket-allow out-of-state κίνηση.</li>
+      <li><strong>Το χωρίς-monitoring είναι το πραγματικό root cause.</strong> Μετρητές half-open, αμφίδρομο NetFlow, και έλεγχος static-route θα είχαν γυρίσει αυτό το ticket σε alert. Κάνε instrument την υπογραφή, όχι μόνο την υπηρεσία.</li>
+    </ol>
+  </div>
+
+  <div class="cta-card">
+    <h3>Όλα "πράσινα" κι ακόμα δεν δουλεύει;</h3>
+    <p>Τα faults που καίνε μια μέρα σπάνια είναι μια νεκρή συσκευή — είναι μια σχέση ανάμεσα σε δύο πράγματα που το καθένα μόνο του μοιάζει εντάξει: μια σπασμένη διαδρομή, ένα σκιασμένο route, ένας πίνακας state που δεν ολοκληρώνεται ποτέ. Τα βρίσκω με μέθοδο και σου αφήνω το detection που πιάνει το επόμενο πριν το κάνει ένας χρήστης.</p>
+    <a class="cta-btn" href="https://s-markakis.github.io/services.html">Κλείσε μια Γνωριμία →</a>
+  </div>
+
+</div>
+<footer>
+  <span>© 2026 S. Markakis</span>
+  <a href="https://s-markakis.github.io/blog.html">← Όλα τα writeups</a>
+</footer>
+<script src="../js/i18n.js" defer></script>
+<script src="../js/nav.js" defer></script>
+<script src="../js/writeup-sidebar.js" defer></script>
+<script src="../js/writeup-enhance.js" defer></script>
+</body>
+</html>

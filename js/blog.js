@@ -195,7 +195,7 @@ function formatDate(d) {
 
 const TAG_GROUPS = [
   { key: 'platform', tags: ['cisco', 'mikrotik'] },
-  { key: 'series', tags: ['build', 'surgery', 'broken-by-design', 'ipv6', 'htb', 'labs'] },
+  { key: 'series', tags: ['build', 'surgery', 'broken-by-design', 'troubleshooting', 'ipv6', 'htb', 'labs'] },
 ];
 
 function presentTags() {
