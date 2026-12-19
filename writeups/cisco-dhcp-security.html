@@ -381,6 +381,54 @@
 
   <!-- 06 -->
   <p class="section-num">06</p>
+  <h2 class="section-title">Option 82, Deeper — The Multi-Switch Trap</h2>
+  <p class="section-thesis"><em>The gotcha in §02 was the single-switch version. On a real access-plus-distribution network, option 82 is also how the aggregation layer learns which downstream port a lease came from — and getting the trust propagation wrong black-holes DHCP in a way that looks identical to a snooping bug.</em></p>
+
+  <p>Option 82 (DHCP relay information) is two sub-options the switch stamps into a snooped request: a <strong>circuit-id</strong> (which port/VLAN the client is on) and a <strong>remote-id</strong> (which switch — by default its MAC, optionally a hostname or string). On a flat access switch you often just suppress it (the §02 fix). But in a two-tier design the <em>access</em> switch inserts option 82 and forwards the request up to the <em>distribution</em> switch, which is doing the relaying toward the server — and that is where it bites.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — shape the option-82 payload, and accept it at the aggregation layer</span>
+    <pre class="term"><span class="cmt"># Access switch: make the remote-id readable instead of a bare MAC</span>
+<span class="pc">SW-ACCESS(config)#</span> <span class="out">ip dhcp snooping information option format remote-id hostname</span>
+<span class="pc">SW-ACCESS(config-if)#</span> <span class="out">ip dhcp snooping vlan 10 information option format-type circuit-id string Gi0/5:floor2</span>
+
+<span class="cmt"># Distribution switch: packets with option 82 arrive on a port it still treats
+# as UNTRUSTED (the access uplink). By default it DROPS them as spoofed.</span>
+<span class="pc">SW-DIST(config)#</span> <span class="out">ip dhcp snooping information option allow-untrusted</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Gotcha — <code>allow-untrusted</code> Is a Scalpel, Not a Switch</span>
+    <p>The symptom is maddening: snooping and trust look correct on both switches, yet no one downstream gets an address. The cause is the distribution switch dropping option-82 requests that arrived on a port it considers untrusted — the correct, secure default. The fix, <code>ip dhcp snooping information option allow-untrusted</code>, tells it to accept option 82 on untrusted ports — but <strong>only turn it on at the aggregation layer facing switches you actually control</strong>. Enable it on a switch whose untrusted ports face <em>users</em> and you have re-opened the door to a client forging option 82. The clean alternative is to make the access-to-distribution link trusted on both sides (snooping trust <em>and</em> DAI trust), which keeps the boundary where it belongs: at the edge, not the core.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">One Table to Rule Them All — SISF</h2>
+  <p class="section-thesis"><em>This post has been describing two parallel binding tables — the IPv4 snooping table and the IPv6 device-tracking (SISF) table. On modern IOS-XE they are converging into one, and understanding that unifies the whole post into a single mental model instead of two stacks you maintain separately.</em></p>
+
+  <p>The IPv4 snooping binding table and the IPv6 SISF table were historically independent databases with independent config. On current IOS-XE, <strong>Switch Integrated Security Features (SISF)</strong> is the single device-tracking engine underneath <em>both</em>: one binding table, populated by watching DHCP (v4 and v6) <em>and</em> ARP/NDP and even passive data-plane snooping, that DAI, IP Source Guard, RA Guard, DHCPv6 Guard and IPv6 Source Guard all read. The old <code>ip device tracking</code> and the separate snooping tables are the legacy front-ends to what is now one SISF policy.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS-XE — one device-tracking policy feeding every feature, v4 and v6</span>
+    <pre class="term"><span class="pc">SW(config)#</span> <span class="out">device-tracking policy UNIFIED</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">security-level glean</span>      <span class="cmt"># learn, don't enforce yet — roll out safely</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">tracking enable</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">trusted-port</span>                 <span class="cmt"># on the uplink policy only</span>
+
+<span class="pc">SW(config)#</span> <span class="out">interface range GigabitEthernet1/0/2 - 24</span>
+<span class="pc">SW(config-if-range)#</span> <span class="out">device-tracking attach-policy UNIFIED</span>
+
+<span class="pc">SW#</span> <span class="out">show device-tracking database</span>   <span class="cmt"># the ONE table — IPv4 and IPv6 bindings together</span></pre>
+  </div>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Why This Matters Even If You Run Classic IOS</span>
+    <p><code>security-level glean</code> is the safe-rollout dial this whole post has been working around by hand. Instead of flipping snooping/DAI/IPSG on and chasing the black-holes, SISF lets you attach a policy in <em>glean</em> (learn-only) mode, watch <code>show device-tracking database</code> fill with the real bindings for a few lease cycles, and only then raise the security level to <em>guard</em> (enforce). It is the mechanical answer to the recurring theme — <em>the table has to be right before the inspector turns anyone away</em> — and it's why, on IOS-XE, the first move is a gleaning policy, not a feature toggle.</p>
+  </div>
+
+  <!-- 08 -->
+  <p class="section-num">08</p>
   <h2 class="section-title">Verify &amp; Troubleshoot <span class="safe-badge">Safe to Run</span></h2>
   <p class="section-thesis"><em>When something's dropped, the question is always the same: is there a binding, and does the frame match it? These read the tables and the per-feature counters without changing anything.</em></p>
 
@@ -402,8 +450,8 @@
     <p>When a feature drops something it shouldn't, resist tweaking the feature and go straight to its table. If <code>show ip dhcp snooping binding</code> has <em>no row</em> for the complaining host, then DAI and IPSG are <em>correct</em> to drop it — the real problem is upstream: a static host with no ARP ACL / source binding, a reload that wiped a non-persisted table, or a client mid-lease after you enabled snooping (it was leased <em>before</em> snooping existed, so there's no binding until it renews — bounce the port or shorten the lease during rollout). Fix the table, not the inspector.</p>
   </div>
 
-  <!-- 07 -->
-  <p class="section-num">07</p>
+  <!-- 09 -->
+  <p class="section-num">09</p>
   <h2 class="section-title">Order of Operations &amp; Realism</h2>
   <p class="section-thesis"><em>These features have a hard dependency order and a few places where turning one on without another is worse than nothing. Here's the sequence, and where it's worth the effort for an SMB.</em></p>
 
@@ -433,6 +481,8 @@
       <li><strong>Static hosts need manual bindings.</strong> No DHCP lease means no binding; give DAI an ARP ACL and IPSG an <code>ip source binding</code>, or they correctly drop your servers.</li>
       <li><strong>IPv6 is a second, parallel stack.</strong> RA Guard, DHCPv6 Guard, and IPv6 Source Guard ride a device-tracking table. Secure only IPv4 on a dual-stack LAN and the attacker simply uses v6 — a rogue RA owns the segment the same way rogue DHCP does.</li>
       <li><strong>When it drops legit traffic, fix the table, not the feature.</strong> No binding = correct drop; the bug is upstream (missing exception, wiped table, pre-snooping lease).</li>
+      <li><strong>Option 82 is also a multi-switch trust problem.</strong> In a two-tier design the aggregation switch drops option-82 requests from untrusted access uplinks; fix it by trusting the inter-switch link, not by blanket <code>allow-untrusted</code> on user-facing ports.</li>
+      <li><strong>On IOS-XE it's one table, not two.</strong> SISF unifies the v4 and v6 bindings into a single device-tracking policy — and <code>security-level glean</code> is the built-in safe rollout: learn first, enforce second.</li>
     </ol>
   </div>
 

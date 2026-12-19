@@ -376,6 +376,54 @@
 
   <!-- 06 -->
   <p class="section-num">06</p>
+  <h2 class="section-title">Option 82, Βαθύτερα — Η Παγίδα του Multi-Switch</h2>
+  <p class="section-thesis"><em>Το gotcha στο §02 ήταν η εκδοχή ενός switch. Σε ένα πραγματικό δίκτυο access-plus-distribution, το option 82 είναι επίσης ο τρόπος που το aggregation layer μαθαίνει από ποια κατάντη θύρα ήρθε ένα lease — και το λάθος στην propagation του trust ρίχνει το DHCP σε blackhole με τρόπο που μοιάζει πανομοιότυπος με bug του snooping.</em></p>
+
+  <p>Το option 82 (DHCP relay information) είναι δύο sub-options που ο switch σφραγίζει σε ένα snooped request: ένα <strong>circuit-id</strong> (σε ποια θύρα/VLAN είναι ο client) και ένα <strong>remote-id</strong> (ποιος switch — by default το MAC του, προαιρετικά ένα hostname ή string). Σε έναν flat access switch συχνά απλώς το καταστέλλεις (η διόρθωση του §02). Αλλά σε έναν σχεδιασμό δύο επιπέδων ο <em>access</em> switch εισάγει το option 82 και προωθεί το request πάνω στον <em>distribution</em> switch, που κάνει το relaying προς τον server — κι εκεί δαγκώνει.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS — διαμορφωσε το payload του option-82, και δεξου το στο aggregation layer</span>
+    <pre class="term"><span class="cmt"># Access switch: κάνε το remote-id αναγνώσιμο αντί για σκέτο MAC</span>
+<span class="pc">SW-ACCESS(config)#</span> <span class="out">ip dhcp snooping information option format remote-id hostname</span>
+<span class="pc">SW-ACCESS(config-if)#</span> <span class="out">ip dhcp snooping vlan 10 information option format-type circuit-id string Gi0/5:floor2</span>
+
+<span class="cmt"># Distribution switch: πακέτα με option 82 φτάνουν σε θύρα που ακόμα θεωρεί
+# UNTRUSTED (το access uplink). By default τα ΡΙΧΝΕΙ ως πλαστά.</span>
+<span class="pc">SW-DIST(config)#</span> <span class="out">ip dhcp snooping information option allow-untrusted</span></pre>
+  </div>
+
+  <div class="callout gotcha">
+    <span class="callout-label">⚠ Παγίδα — Το <code>allow-untrusted</code> Είναι Νυστέρι, Όχι Διακόπτης</span>
+    <p>Το σύμπτωμα είναι εξοργιστικό: snooping και trust φαίνονται σωστά και στους δύο switches, κι όμως κανείς κατάντη δεν παίρνει διεύθυνση. Η αιτία είναι ο distribution switch που ρίχνει τα option-82 requests που ήρθαν σε θύρα που θεωρεί untrusted — το σωστό, ασφαλές default. Η διόρθωση, <code>ip dhcp snooping information option allow-untrusted</code>, του λέει να δέχεται option 82 σε untrusted θύρες — αλλά <strong>άναψέ το μόνο στο aggregation layer, απέναντι σε switches που όντως ελέγχεις</strong>. Άναψέ το σε switch του οποίου οι untrusted θύρες βλέπουν <em>χρήστες</em> και ξανάνοιξες την πόρτα σε client που πλαστογραφεί option 82. Η καθαρή εναλλακτική είναι να κάνεις το link access-προς-distribution trusted και στις δύο πλευρές (snooping trust <em>και</em> DAI trust), που κρατά το boundary εκεί που ανήκει: στην άκρη, όχι στον πυρήνα.</p>
+  </div>
+
+  <!-- 07 -->
+  <p class="section-num">07</p>
+  <h2 class="section-title">Ένας Πίνακας για Όλα — SISF</h2>
+  <p class="section-thesis"><em>Αυτό το post περιέγραφε δύο παράλληλους πίνακες bindings — τον IPv4 snooping πίνακα και τον IPv6 device-tracking (SISF) πίνακα. Στο σύγχρονο IOS-XE συγκλίνουν σε έναν, και το να το καταλάβεις ενοποιεί όλο το post σε ένα νοητικό μοντέλο αντί για δύο stacks που συντηρείς ξεχωριστά.</em></p>
+
+  <p>Ο IPv4 snooping πίνακας bindings και ο IPv6 SISF πίνακας ήταν ιστορικά ανεξάρτητες βάσεις με ανεξάρτητο config. Στο τρέχον IOS-XE, τα <strong>Switch Integrated Security Features (SISF)</strong> είναι η μία μηχανή device-tracking κάτω και από τα <em>δύο</em>: ένας πίνακας bindings, που γεμίζει παρακολουθώντας DHCP (v4 και v6) <em>και</em> ARP/NDP ακόμα και παθητικό data-plane snooping, που DAI, IP Source Guard, RA Guard, DHCPv6 Guard και IPv6 Source Guard όλα τον διαβάζουν. Το παλιό <code>ip device tracking</code> και οι ξεχωριστοί snooping πίνακες είναι τα legacy front-ends σε αυτό που τώρα είναι ένα policy SISF.</p>
+
+  <div class="term-wrap">
+    <span class="term-label">IOS-XE — ενα policy device-tracking που τροφοδοτει καθε feature, v4 και v6</span>
+    <pre class="term"><span class="pc">SW(config)#</span> <span class="out">device-tracking policy UNIFIED</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">security-level glean</span>      <span class="cmt"># μάθε, μην επιβάλλεις ακόμα — ασφαλές rollout</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">tracking enable</span>
+<span class="pc">SW(config-device-tracking)#</span> <span class="out">trusted-port</span>                 <span class="cmt"># μόνο στο policy του uplink</span>
+
+<span class="pc">SW(config)#</span> <span class="out">interface range GigabitEthernet1/0/2 - 24</span>
+<span class="pc">SW(config-if-range)#</span> <span class="out">device-tracking attach-policy UNIFIED</span>
+
+<span class="pc">SW#</span> <span class="out">show device-tracking database</span>   <span class="cmt"># ο ΕΝΑΣ πίνακας — IPv4 και IPv6 bindings μαζί</span></pre>
+  </div>
+
+  <div class="callout defender">
+    <span class="callout-label">💡 Γιατί Μετρά Ακόμα κι αν Τρέχεις Classic IOS</span>
+    <p>Το <code>security-level glean</code> είναι ο διακόπτης ασφαλούς-rollout που όλο αυτό το post δούλευε χειροκίνητα. Αντί να ανάβεις snooping/DAI/IPSG και να κυνηγάς τα blackholes, το SISF σου επιτρέπει να συνδέσεις ένα policy σε <em>glean</em> (μόνο-μάθηση), να δεις το <code>show device-tracking database</code> να γεμίζει με τα πραγματικά bindings για μερικούς κύκλους lease, και μόνο τότε να ανεβάσεις το security level σε <em>guard</em> (επιβολή). Είναι η μηχανική απάντηση στο επαναλαμβανόμενο θέμα — <em>ο πίνακας πρέπει να είναι σωστός πριν ο ελεγκτής διώξει κανέναν</em> — και γι' αυτό, στο IOS-XE, η πρώτη κίνηση είναι ένα gleaning policy, όχι ένα feature toggle.</p>
+  </div>
+
+  <!-- 08 -->
+  <p class="section-num">08</p>
   <h2 class="section-title">Έλεγχος &amp; Troubleshooting <span class="safe-badge">Ασφαλές</span></h2>
   <p class="section-thesis"><em>Όταν κάτι ρίχνεται, η ερώτηση είναι πάντα η ίδια: υπάρχει binding, και ταιριάζει το frame σε αυτό; Αυτά διαβάζουν τους πίνακες και τους μετρητές ανά feature χωρίς να αλλάζουν τίποτα.</em></p>
 
@@ -397,8 +445,8 @@
     <p>Όταν ένα feature ρίχνει κάτι που δεν θα έπρεπε, αντιστάσου στο να πειράξεις το feature και πήγαινε κατευθείαν στον πίνακά του. Αν το <code>show ip dhcp snooping binding</code> δεν έχει <em>καμία γραμμή</em> για τον host που παραπονιέται, τότε το DAI και το IPSG είναι <em>σωστά</em> να το ρίχνουν — το πραγματικό πρόβλημα είναι upstream: ένας στατικός host χωρίς ARP ACL / source binding, ένα reload που σκούπισε έναν μη-persisted πίνακα, ή ένας client μέσα στο lease αφού άναψες το snooping (είχε πάρει lease <em>πριν</em> υπάρξει το snooping, οπότε δεν υπάρχει binding μέχρι να κάνει renew — κάνε bounce τη θύρα ή κόντυνε το lease στο rollout). Διόρθωσε τον πίνακα, όχι τον ελεγκτή.</p>
   </div>
 
-  <!-- 07 -->
-  <p class="section-num">07</p>
+  <!-- 09 -->
+  <p class="section-num">09</p>
   <h2 class="section-title">Σειρά Εφαρμογής &amp; Ρεαλισμός</h2>
   <p class="section-thesis"><em>Αυτά τα features έχουν μια σκληρή σειρά εξαρτήσεων και μερικά σημεία όπου το να ανάψεις το ένα χωρίς το άλλο είναι χειρότερο από το τίποτα. Να η ακολουθία, και πού αξίζει τον κόπο για ένα SMB.</em></p>
 
@@ -428,6 +476,8 @@
       <li><strong>Οι στατικοί hosts χρειάζονται χειροκίνητα bindings.</strong> Χωρίς DHCP lease σημαίνει χωρίς binding· δώσε στο DAI ένα ARP ACL και στο IPSG ένα <code>ip source binding</code>, αλλιώς σωστά ρίχνουν τους servers σου.</li>
       <li><strong>Το IPv6 είναι ένα δεύτερο, παράλληλο stack.</strong> RA Guard, DHCPv6 Guard, και IPv6 Source Guard πατάνε σε έναν πίνακα device-tracking. Ασφάλισε μόνο IPv4 σε ένα dual-stack LAN και ο επιτιθέμενος απλώς χρησιμοποιεί v6 — ένα rogue RA κατακτά το segment όπως το rogue DHCP.</li>
       <li><strong>Όταν ρίχνει νόμιμη κίνηση, διόρθωσε τον πίνακα, όχι το feature.</strong> Κανένα binding = σωστό drop· το bug είναι upstream (λείπει εξαίρεση, σκουπισμένος πίνακας, lease πριν το snooping).</li>
+      <li><strong>Το option 82 είναι επίσης πρόβλημα trust πολλαπλών switch.</strong> Σε σχεδιασμό δύο επιπέδων ο aggregation switch ρίχνει τα option-82 requests από untrusted access uplinks· διόρθωσέ το κάνοντας trusted το inter-switch link, όχι με γενικευμένο <code>allow-untrusted</code> σε θύρες που βλέπουν χρήστες.</li>
+      <li><strong>Στο IOS-XE είναι ένας πίνακας, όχι δύο.</strong> Το SISF ενοποιεί τα v4 και v6 bindings σε ένα policy device-tracking — και το <code>security-level glean</code> είναι το ενσωματωμένο ασφαλές rollout: μάθε πρώτα, επίβαλε μετά.</li>
     </ol>
   </div>
 
